@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- 背景：深色车机底座 -->
+    <color name="bg_main">#0B0E14</color>
+    <color name="bg_card">#141923</color>
+
+    <!-- 红绿灯状态颜色 -->
+    <color name="light_red">#E53935</color>
+    <color name="light_yellow">#FFCA28</color>
+    <color name="light_green">#43A047</color>
+    <color name="light_off">#222B3A</color>
+
+    <!-- 文字颜色 -->
+    <color name="text_primary">#FFFFFF</color>
+    <color name="text_secondary">#B0B8C4</color>
+    <color name="text_countdown">#FFFFFF</color>
+
+    <!-- 强调色 -->
+    <color name="accent_teal">#00ACC1</color>
+</resources>

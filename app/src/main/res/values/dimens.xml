@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- 字体大小 -->
+    <dimen name="text_countdown">120sp</dimen>
+    <dimen name="text_status">48sp</dimen>
+    <dimen name="text_subtitle">24sp</dimen>
+    <dimen name="text_button">20sp</dimen>
+
+    <!-- 灯光圆直径 -->
+    <dimen name="light_diameter">160dp</dimen>
+
+    <!-- 卡片圆角 -->
+    <dimen name="card_corner">28dp</dimen>
+
+    <!-- 边距 -->
+    <dimen name="margin_default">24dp</dimen>
+    <dimen name="margin_small">12dp</dimen>
+    <dimen name="margin_large">48dp</dimen>
+</resources>

@@ -1,0 +1,11 @@
+<resources>
+    <string name="app_name">红绿灯倒计时</string>
+    <string name="red_light">红灯</string>
+    <string name="yellow_light">黄灯</string>
+    <string name="green_light">绿灯</string>
+    <string name="countdown_label">倒计时</string>
+    <string name="seconds_unit">秒</string>
+    <string name="status_unknown">未知</string>
+    <string name="mode_auto">自动</string>
+    <string name="mode_manual">手动</string>
+</resources>
