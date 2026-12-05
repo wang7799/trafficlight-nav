@@ -1,57 +1,47 @@
 package com.xinglu.trafficlightnav.api
 
-import com.xinglu.trafficlightnav.model.TrafficLight
 import retrofit2.Call
+import retrofit2.http.Body
 import retrofit2.http.GET
+import retrofit2.http.POST
 import retrofit2.http.Query
 
 /**
- * 红绿灯数据网络API接口。
+ * 百度地图红绿灯服务 API。
  *
- * 接入真实城市交通开放平台时，在此定义端点即可。默认 baseUrl 可通过
- * {@link TrafficLightApi#baseUrl} 覆盖；未配置时走模拟数据兜底。
+ * 两个端点：
+ * 1. probe_lamp — 前向路口灯态查询（按坐标），POST
+ * 2. dynamic_lamp_search — 红绿灯动态查询（按 linkid），GET
+ *
+ * AK 通过 BuildConfig.BAIDU_AK 注入（来自 GitHub Secret），不在源码中硬编码。
  */
 interface TrafficLightApi {
 
-    /** 获取指定位置附近的红绿灯列表。 */
-    @GET("/api/v1/traffic-lights/nearby")
-    fun getNearbyTrafficLights(
-        @Query("lat") lat: Double,
-        @Query("lng") lng: Double,
-        @Query("radius") radiusMeters: Int
-    ): Call<List<TrafficLightResponse>>
+    /** 前向路口灯态查询（按坐标）。 */
+    @POST("api_lamp_service/v1/probe_lamp")
+    fun probeLamp(@Body body: ProbeLampRequest): Call<ProbeLampResponse>
 
-    /** 默认服务端地址（可由构建配置或远程配置覆盖）。 */
+    /** 红绿灯动态查询（按 linkid）。 */
+    @GET("api_lamp_service/v1/dynamic_lamp_search")
+    fun dynamicLampSearch(
+        @Query("links") links: String,
+        @Query("ak") ak: String
+    ): Call<DynamicLampResponse>
+
     companion object {
-        const val DEFAULT_BASE_URL = "https://api.trafficlight.example.com/"
+        const val BASE_URL = "http://api.map.baidu.com/"
     }
 }
 
-/** 网络层返回的红绿灯响应模型（与 TrafficiLight 内部模型解耦）。 */
-data class TrafficLightResponse(
-    val id: String,
-    val name: String,
-    val latitude: Double,
-    val longitude: Double,
-    val status: String, // "RED" | "YELLOW" | "GREEN" | "UNKNOWN"
-    val countdownSeconds: Int
-) {
-    fun toTrafficLight(distanceMeters: Int): TrafficLight =
-        com.xinglu.trafficlightnav.model.TrafficLight(
-            id = id,
-            name = name,
-            latitude = latitude,
-            longitude = longitude,
-            status = statusToEnum(status),
-            countdownSeconds = countdownSeconds,
-            distanceMeters = distanceMeters
-        )
-
-    private fun statusToEnum(value: String): com.xinglu.trafficlightnav.model.LightStatus =
-        when (value.uppercase()) {
-            "RED" -> com.xinglu.trafficlightnav.model.LightStatus.RED
-            "YELLOW" -> com.xinglu.trafficlightnav.model.LightStatus.YELLOW
-            "GREEN" -> com.xinglu.trafficlightnav.model.LightStatus.GREEN
-            else -> com.xinglu.trafficlightnav.model.LightStatus.UNKNOWN
-        }
-}
+/** probe_lamp 请求体。 */
+data class ProbeLampRequest(
+    val entity_name: String,
+    val lng: Double,
+    val lat: Double,
+    val loc_time: Long,
+    val coord_type: String,
+    val ak: String,
+    val first_crossing: Int,
+    val speed: Double? = null,
+    val direction: Int? = null
+)

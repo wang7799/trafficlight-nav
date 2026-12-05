@@ -34,10 +34,10 @@ jobs:
         run: chmod +x gradlew
 
       - name: Run unit tests
-        run: ./gradlew testDebugUnitTest
+        run: ./gradlew testDebugUnitTest -Pbaidu.ak="${{ secrets.BAIDU_AK }}"
 
       - name: Build Debug APK
-        run: ./gradlew assembleDebug
+        run: ./gradlew assembleDebug -Pbaidu.ak="${{ secrets.BAIDU_AK }}"
 
       - name: Upload Debug APK artifact
         uses: actions/upload-artifact@v4
@@ -95,17 +95,19 @@ jobs:
           KS_PASS: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
           KS_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
           KS_KEY_PASS: ${{ secrets.ANDROID_KEY_PASSWORD }}
+          BAIDU_AK: ${{ secrets.BAIDU_AK }}
         run: |
           if [ -f app/keystore.jks ]; then
             ./gradlew assembleRelease \
               -Pandroid.injected.signing.store.file=app/keystore.jks \
               -Pandroid.injected.signing.store.password="$KS_PASS" \
               -Pandroid.injected.signing.key.alias="$KS_ALIAS" \
-              -Pandroid.injected.signing.key.password="$KS_KEY_PASS"
+              -Pandroid.injected.signing.key.password="$KS_KEY_PASS" \
+              -Pbaidu.ak="$BAIDU_AK"
             echo "apk_path=app/build/outputs/apk/release/app-release.apk" >> $GITHUB_OUTPUT
             echo "is_signed=true" >> $GITHUB_OUTPUT
           else
-            ./gradlew assembleDebug
+            ./gradlew assembleDebug -Pbaidu.ak="$BAIDU_AK"
             echo "apk_path=app/build/outputs/apk/debug/app-debug.apk" >> $GITHUB_OUTPUT
             echo "is_signed=false" >> $GITHUB_OUTPUT
           fi
