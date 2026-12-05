@@ -21,7 +21,11 @@ jobs:
           java-version: 17
 
       - name: Set up Android SDK
-        uses: android-actions/setup-android@v3
+        run: |
+          echo "ANDROID_HOME=${ANDROID_HOME}"
+          echo "ANDROID_SDK_ROOT=${ANDROID_SDK_ROOT}"
+          yes | sdkmanager --licenses > /dev/null 2>&1 || true
+          sdkmanager "platform-tools" "platforms;android-34" "build-tools;34.0.0" > /dev/null 2>&1 || true
 
       - name: Grant execute permission for gradlew
         run: chmod +x gradlew
@@ -54,7 +58,9 @@ jobs:
           java-version: 17
 
       - name: Set up Android SDK
-        uses: android-actions/setup-android@v3
+        run: |
+          yes | sdkmanager --licenses > /dev/null 2>&1 || true
+          sdkmanager "platform-tools" "platforms;android-34" "build-tools;34.0.0" > /dev/null 2>&1 || true
 
       - name: Grant execute permission for gradlew
         run: chmod +x gradlew
@@ -110,8 +116,8 @@ jobs:
           generateReleaseNotes: true
           name: Release ${{ github.ref_name }}
           body: |
-            绾㈢豢鐏鑸溅鏈虹増 APK
+            红绿灯领航车机版 APK
 
             - Tag: ${{ github.ref_name }}
-            - 绛惧悕鐘舵€? ${{ steps.build_apk.outputs.is_signed == 'true' && '宸茬鍚?Release' || '鏈鍚?Debug' }}
-            - 鏋勫缓瑙﹀彂: 鎺ㄩ€佹爣绛捐嚜鍔ㄨЕ鍙?
+            - 签名状态: ${{ steps.build_apk.outputs.is_signed == 'true' && '已签名 Release' || '未签名 Debug' }}
+            - 构建触发: 推送标签自动触发
