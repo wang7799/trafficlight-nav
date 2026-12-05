@@ -1,14 +1,11 @@
 package com.xinglu.trafficlightnav
 
-import android.Manifest
 import android.content.pm.PackageManager
 import android.location.Location
 import android.os.Bundle
 import android.view.View
 import android.widget.Toast
 import androidx.appcompat.app.AppCompatActivity
-import androidx.core.app.ActivityCompat
-import androidx.core.content.ContextCompat
 import androidx.recyclerview.widget.LinearLayoutManager
 import com.xinglu.trafficlightnav.databinding.ActivityTrafficLightsBinding
 import com.xinglu.trafficlightnav.location.LocationProvider
@@ -17,6 +14,7 @@ import com.xinglu.trafficlightnav.repository.RemoteTrafficLightRepository
 import com.xinglu.trafficlightnav.repository.TrafficLightRepository
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
@@ -40,12 +38,12 @@ class TrafficLightsActivity : AppCompatActivity() {
         super.onCreate(savedInstanceState)
 
         window.decorView.systemUiVisibility = (
-            android.view.View.SYSTEM_UI_FLAG_LAYOUT_STABLE or
-            android.view.View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION or
-            android.view.View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN or
-            android.view.View.SYSTEM_UI_FLAG_HIDE_NAVIGATION or
-            android.view.View.SYSTEM_UI_FLAG_FULLSCREEN or
-            android.view.View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY
+            View.SYSTEM_UI_FLAG_LAYOUT_STABLE or
+            View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION or
+            View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN or
+            View.SYSTEM_UI_FLAG_HIDE_NAVIGATION or
+            View.SYSTEM_UI_FLAG_FULLSCREEN or
+            View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY
         )
 
         binding = ActivityTrafficLightsBinding.inflate(layoutInflater)
@@ -58,10 +56,9 @@ class TrafficLightsActivity : AppCompatActivity() {
         locationProvider = LocationProvider(this)
         repository = RemoteTrafficLightRepository(this)
 
-        // 权限检查
         if (!locationProvider.hasLocationPermission()) {
             locationProvider.requestLocationPermission(this)
-            binding.tvEmpty.text = "请授予定位权限以查看附近红绿灯"
+            binding.tvEmpty.text = getString(R.string.empty_traffic_lights)
             binding.tvEmpty.visibility = View.VISIBLE
             binding.recyclerView.visibility = View.GONE
             return
@@ -90,7 +87,7 @@ class TrafficLightsActivity : AppCompatActivity() {
                 startLocationUpdates()
                 loadNearbyTrafficLights()
             } else {
-                Toast.makeText(this, "未授予定位权限，无法显示附近红绿灯", Toast.LENGTH_LONG).show()
+                Toast.makeText(this, getString(R.string.empty_traffic_lights), Toast.LENGTH_LONG).show()
             }
         }
     }
@@ -104,7 +101,6 @@ class TrafficLightsActivity : AppCompatActivity() {
         }
     }
 
-    /** 加载附近红绿灯，并计算与当前位置的直线距离。 */
     private fun loadNearbyTrafficLights() {
         CoroutineScope(Dispatchers.Main).launch {
             try {
@@ -116,7 +112,7 @@ class TrafficLightsActivity : AppCompatActivity() {
                     val distance = currentLocation?.let { loc ->
                         calculateDistanceMeters(
                             loc.latitude, loc.longitude, light.latitude, light.longitude
-                        )
+                        ).toInt()
                     } ?: light.distanceMeters
                     light.copy(distanceMeters = distance)
                 }.sortedBy { it.distanceMeters }
@@ -126,26 +122,23 @@ class TrafficLightsActivity : AppCompatActivity() {
                 binding.tvEmpty.visibility = if (withDistance.isEmpty()) View.VISIBLE else View.GONE
                 binding.recyclerView.visibility = if (withDistance.isEmpty()) View.GONE else View.VISIBLE
             } catch (e: Exception) {
-                binding.tvEmpty.text = "加载红绿灯数据失败"
+                binding.tvEmpty.text = getString(R.string.empty_traffic_lights)
                 binding.tvEmpty.visibility = View.VISIBLE
                 binding.recyclerView.visibility = View.GONE
             }
         }
     }
 
-    /** 两经纬度点间的直线距离（米，Haversine公式）。 */
     private fun calculateDistanceMeters(lat1: Double, lng1: Double, lat2: Double, lng2: Double): Double {
-        val R = 6371000.0 // 地球半径，米
+        val R = 6371000.0
         val phi1 = Math.toRadians(lat1)
         val phi2 = Math.toRadians(lat2)
         val deltaPhi = Math.toRadians(lat2 - lat1)
         val deltaLambda = Math.toRadians(lng2 - lng1)
-
         val a = Math.sin(deltaPhi / 2) * Math.sin(deltaPhi / 2) +
             Math.cos(phi1) * Math.cos(phi2) *
             Math.sin(deltaLambda / 2) * Math.sin(deltaLambda / 2)
         val c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a))
-
-        return (R * c).toInt().toDouble()
+        return R * c
     }
 }

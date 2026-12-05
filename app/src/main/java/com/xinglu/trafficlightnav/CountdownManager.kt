@@ -24,23 +24,25 @@ class CountdownManager private constructor(
     private var isRunning: Boolean = false
     private var startTimeMillis: Long = 0
 
-    private val runnable = Runnable {
-        if (!isRunning) return@Runnable
+    private val runnable: Runnable = object : Runnable {
+        override fun run() {
+            if (!isRunning) return
 
-        val now = System.currentTimeMillis()
-        val elapsed = TimeUnit.MILLISECONDS.toSeconds(now - startTimeMillis)
-        var newRemaining = targetSeconds - elapsed.toInt()
+            val now = System.currentTimeMillis()
+            val elapsed = TimeUnit.MILLISECONDS.toSeconds(now - startTimeMillis)
+            var newRemaining = targetSeconds - elapsed.toInt()
 
-        if (newRemaining <= 0) {
-            newRemaining = 0
-            remainingSeconds = 0
-            isRunning = false
-            handler.removeCallbacks(runnable)
-            listener?.onFinished()
-        } else {
-            remainingSeconds = newRemaining
-            listener?.onTick(remainingSeconds)
-            handler.postDelayed(runnable, intervalMillis)
+            if (newRemaining <= 0) {
+                newRemaining = 0
+                remainingSeconds = 0
+                isRunning = false
+                handler.removeCallbacks(this)
+                listener?.onFinished()
+            } else {
+                remainingSeconds = newRemaining
+                listener?.onTick(remainingSeconds)
+                handler.postDelayed(this, intervalMillis)
+            }
         }
     }
 

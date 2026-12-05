@@ -10,11 +10,9 @@ import android.location.LocationManager
 import android.os.Bundle
 import androidx.core.app.ActivityCompat
 import androidx.core.content.ContextCompat
-import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.channels.awaitClose
 import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.flow
-import kotlinx.coroutines.launch
+import kotlinx.coroutines.flow.callbackFlow
 
 /**
  * 车辆位置提供者。
@@ -50,17 +48,12 @@ class LocationProvider(private val context: Context) {
     }
 
     /** 获取最近一次已知位置。 */
+    @Suppress("MissingPermission")
     fun getLastKnownLocation(): Location? {
+        if (!hasLocationPermission()) return null
         var best: Location? = null
         val providers = locationManager.allProviders
         for (provider in providers) {
-            if (ActivityCompat.checkSelfPermission(context, Manifest.permission.ACCESS_FINE_LOCATION) !=
-                PackageManager.PERMISSION_GRANTED &&
-                ActivityCompat.checkSelfPermission(context, Manifest.permission.ACCESS_COARSE_LOCATION) !=
-                    PackageManager.PERMISSION_GRANTED
-            ) {
-                return null
-            }
             val loc = locationManager.getLastKnownLocation(provider)
             if (loc != null) {
                 if (best == null || loc.time > best.time) {
@@ -72,21 +65,21 @@ class LocationProvider(private val context: Context) {
     }
 
     /** 当前位置的 Flow（首次发出最近已知位置，随后监听变更）。 */
-    fun locationFlow(): Flow<Location> = flow {
+    fun locationFlow(): Flow<Location> = callbackFlow {
         val last = getLastKnownLocation()
-        if (last != null) emit(last)
+        if (last != null) trySend(last)
 
-        locationListener = object : LocationListener {
+        val listener = object : LocationListener {
             override fun onLocationChanged(location: Location) {
-                CoroutineScope(Dispatchers.Main).launch {
-                    emit(location)
-                }
+                trySend(location)
             }
 
             override fun onStatusChanged(provider: String?, status: Int, extras: Bundle?) {}
-            override fun onProviderEnabled(provider: String?) {}
-            override fun onProviderDisabled(provider: String?) {}
+            override fun onProviderEnabled(provider: String) {}
+            override fun onProviderDisabled(provider: String) {}
         }
+
+        locationListener = listener
 
         if (hasLocationPermission()) {
             try {
@@ -94,13 +87,13 @@ class LocationProvider(private val context: Context) {
                     LocationManager.GPS_PROVIDER,
                     5000,
                     10f,
-                    locationListener
+                    listener
                 )
                 locationManager.requestLocationUpdates(
                     LocationManager.NETWORK_PROVIDER,
                     5000,
                     10f,
-                    locationListener
+                    listener
                 )
             } catch (e: SecurityException) {
                 // 权限不足，忽略
@@ -108,7 +101,7 @@ class LocationProvider(private val context: Context) {
         }
 
         awaitClose {
-            locationListener?.let { locationManager.removeUpdates(it) }
+            locationManager.removeUpdates(listener)
             locationListener = null
         }
     }
