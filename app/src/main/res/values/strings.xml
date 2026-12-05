@@ -42,7 +42,6 @@
     <string name="traffic_lights_subtitle">前方2km内红绿灯</string>
     <string name="range_label">半径：2000米</string>
     <string name="empty_traffic_lights">附近暂无红绿灯数据</string>
-</resources>
 
     <!-- 语音播报文案 -->
     <string name="speak_red">红灯亮了，请停车</string>
