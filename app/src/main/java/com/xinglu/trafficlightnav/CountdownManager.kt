@@ -1,4 +1,4 @@
-package com.example.trafficlightcountdown
+package com.xinglu.trafficlightnav
 
 import android.os.Handler
 import android.os.Looper

@@ -7,19 +7,46 @@
     android:background="@color/bg_main"
     tools:context=".MainActivity">
 
+    <!-- 顶部超视距提示 -->
+    <TextView
+        android:id="@+id/tvSuperDistance"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:text="@string/super_distance"
+        android:textColor="@color/accent_teal"
+        android:textSize="@dimen/text_subtitle"
+        android:textStyle="bold"
+        android:layout_marginStart="24dp"
+        android:layout_marginTop="24dp"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintTop_toTopOf="parent" />
+
+    <!-- 右上角设置按钮 -->
+    <Button
+        android:id="@+id/btnSettings"
+        style="@style/Widget.MaterialComponents.Button.OutlinedButton"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:text="@string/title_settings"
+        android:textSize="@dimen/text_button"
+        android:layout_marginEnd="24dp"
+        android:layout_marginTop="24dp"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintTop_toTopOf="parent" />
+
     <!-- 中心大卡片：红绿灯 + 倒计时 -->
     <androidx.cardview.widget.CardView
         android:id="@+id/card_traffic"
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-        android:layout_marginStart="24dp"
-        android:layout_marginTop="32dp"
-        android:layout_marginEnd="24dp"
-        android:layout_marginBottom="32dp"
+        android:layout_width="0dp"
+        android:layout_height="0dp"
+        android:layout_marginStart="60dp"
+        android:layout_marginTop="96dp"
+        android:layout_marginEnd="60dp"
+        android:layout_marginBottom="60dp"
         app:cardBackgroundColor="@color/bg_card"
         app:cardCornerRadius="@dimen/card_corner"
-        app:cardElevation="12dp"
-        app:layout_constraintBottom_toBottomOf="parent"
+        app:cardElevation="16dp"
+        app:layout_constraintBottom_toTopOf="@id/bottomBar"
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintTop_toTopOf="parent"
         app:layout_constraintEnd_toEndOf="parent">
@@ -27,10 +54,10 @@
         <androidx.constraintlayout.widget.ConstraintLayout
             android:layout_width="match_parent"
             android:layout_height="match_parent"
-            android:padding="40dp">
+            android:padding="56dp">
 
             <!-- 左侧红绿灯立柱 -->
-            <com.example.trafficlightcountdown.TrafficLightView
+            <com.xinglu.trafficlightnav.TrafficLightView
                 android:id="@+id/trafficLightView"
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
@@ -107,7 +134,7 @@
             android:text="@string/red_light"
             android:textSize="@dimen/text_button"
             android:layout_marginEnd="12dp"
-            android:minWidth="130dp" />
+            android:minWidth="150dp" />
 
         <Button
             android:id="@+id/btnYellow"
@@ -118,7 +145,7 @@
             android:textSize="@dimen/text_button"
             android:layout_marginStart="12dp"
             android:layout_marginEnd="12dp"
-            android:minWidth="130dp" />
+            android:minWidth="150dp" />
 
         <Button
             android:id="@+id/btnGreen"
@@ -128,7 +155,7 @@
             android:text="@string/green_light"
             android:textSize="@dimen/text_button"
             android:layout_marginStart="12dp"
-            android:minWidth="130dp" />
+            android:minWidth="150dp" />
 
         <com.google.android.material.switchmaterial.SwitchMaterial
             android:id="@+id/switchAuto"

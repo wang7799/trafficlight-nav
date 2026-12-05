@@ -1,0 +1,55 @@
+<?xml version="1.0" encoding="utf-8"?>
+<androidx.preference.PreferenceScreen xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <androidx.preference.PreferenceCategory android:title="@string/pref_category_display">
+
+        <androidx.preference.ListPreference
+            android:key="pref_bg_color"
+            android:title="@string/pref_bg_color"
+            android:summary="@string/pref_bg_color_summary"
+            android:entries="@array/bg_color_entries"
+            android:entryValues="@array/bg_color_values"
+            android:defaultValue="#0B0E14"
+            android:dialogTitle="@string/pref_bg_color" />
+
+        <androidx.preference.ListPreference
+            android:key="pref_bg_opacity"
+            android:title="@string/pref_bg_opacity"
+            android:summary="@string/pref_bg_opacity_summary"
+            android:entries="@array/opacity_entries"
+            android:entryValues="@array/opacity_values"
+            android:defaultValue="100"
+            android:dialogTitle="@string/pref_bg_opacity" />
+
+    </androidx.preference.PreferenceCategory>
+
+    <androidx.preference.PreferenceCategory android:title="@string/pref_category_voice">
+
+        <androidx.preference.SwitchPreferenceCompat
+            android:key="pref_voice_enabled"
+            android:title="@string/pref_voice_enabled"
+            android:summary="@string/pref_voice_enabled_summary"
+            android:defaultValue="true" />
+
+        <androidx.preference.ListPreference
+            android:key="pref_voice_mode"
+            android:title="@string/pref_voice_mode"
+            android:summary="@string/pref_voice_mode_summary"
+            android:entries="@array/voice_mode_entries"
+            android:entryValues="@array/voice_mode_values"
+            android:defaultValue="instant"
+            android:dependency="pref_voice_enabled" />
+
+    </androidx.preference.PreferenceCategory>
+
+    <androidx.preference.PreferenceCategory android:title="@string/pref_category_about">
+
+        <androidx.preference.Preference
+            android:key="pref_app_version"
+            android:title="@string/pref_app_version"
+            android:summary="@string/pref_app_version_value"
+            android:selectable="false" />
+
+    </androidx.preference.PreferenceCategory>
+
+</androidx.preference.PreferenceScreen>

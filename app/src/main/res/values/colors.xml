@@ -4,6 +4,12 @@
     <color name="bg_main">#0B0E14</color>
     <color name="bg_card">#141923</color>
 
+    <!-- 背景颜色选项（供设置页选择） -->
+    <color name="bg_option_deep">#0B0E14</color>
+    <color name="bg_option_black">#000000</color>
+    <color name="bg_option_navy">#0A192F</color>
+    <color name="bg_option_carbon">#1A1A1A</color>
+
     <!-- 红绿灯状态颜色 -->
     <color name="light_red">#E53935</color>
     <color name="light_yellow">#FFCA28</color>

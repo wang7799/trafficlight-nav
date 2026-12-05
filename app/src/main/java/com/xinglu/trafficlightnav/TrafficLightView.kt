@@ -1,4 +1,4 @@
-package com.example.trafficlightcountdown
+package com.xinglu.trafficlightnav
 
 import android.content.Context
 import android.graphics.Canvas
@@ -27,9 +27,9 @@ class TrafficLightView @JvmOverloads constructor(
     private var state: LightState = LightState.OFF
 
     // 单位 dp，会在 onSizeChanged 中换算成 px
-    private var diameterDp = 160f
-    private var gapDp = 24f
-    private var outerMarginDp = 40f
+    private var diameterDp = 180f
+    private var gapDp = 28f
+    private var outerMarginDp = 44f
 
     private var cx = 0f
     private var cy = 0f

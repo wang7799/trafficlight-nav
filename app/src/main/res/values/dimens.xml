@@ -1,16 +1,16 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- 字体大小 -->
-    <dimen name="text_countdown">120sp</dimen>
-    <dimen name="text_status">48sp</dimen>
-    <dimen name="text_subtitle">24sp</dimen>
-    <dimen name="text_button">20sp</dimen>
+    <!-- 字体大小（车机大字体，易读） -->
+    <dimen name="text_countdown">140sp</dimen>
+    <dimen name="text_status">56sp</dimen>
+    <dimen name="text_subtitle">28sp</dimen>
+    <dimen name="text_button">22sp</dimen>
 
     <!-- 灯光圆直径 -->
-    <dimen name="light_diameter">160dp</dimen>
+    <dimen name="light_diameter">180dp</dimen>
 
     <!-- 卡片圆角 -->
-    <dimen name="card_corner">28dp</dimen>
+    <dimen name="card_corner">32dp</dimen>
 
     <!-- 边距 -->
     <dimen name="margin_default">24dp</dimen>

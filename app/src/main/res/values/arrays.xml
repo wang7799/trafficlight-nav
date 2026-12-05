@@ -1,0 +1,49 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- 背景颜色选项的值（十六进制字符串，ListPreference 入口值须为字符串） -->
+    <string-array name="bg_color_values">
+        <item>#0B0E14</item>
+        <item>#000000</item>
+        <item>#0A192F</item>
+        <item>#1A1A1A</item>
+    </string-array>
+
+    <!-- 背景颜色选项的显示标签 -->
+    <string-array name="bg_color_entries">
+        <item>深蓝</item>
+        <item>纯黑</item>
+        <item>深海</item>
+        <item>炭黑</item>
+    </string-array>
+
+    <!-- 播放报模式的值 -->
+    <string-array name="voice_mode_values">
+        <item>instant</item>
+        <item>gentle</item>
+        <item>silent</item>
+    </string-array>
+
+    <!-- 播放报模式的显示标签 -->
+    <string-array name="voice_mode_entries">
+        <item>即时播报</item>
+        <item>轻柔播报</item>
+        <item>静音</item>
+    </string-array>
+
+    <!-- 透明度百分比（字符串，ListPreference 入口值须为字符串） -->
+    <string-array name="opacity_values">
+        <item>0</item>
+        <item>25</item>
+        <item>50</item>
+        <item>75</item>
+        <item>100</item>
+    </string-array>
+
+    <string-array name="opacity_entries">
+        <item>0% 全透明</item>
+        <item>25%</item>
+        <item>50%</item>
+        <item>75%</item>
+        <item>100% 不透明</item>
+    </string-array>
+</resources>
