@@ -11,8 +11,8 @@ android {
         applicationId "com.xinglu.trafficlightnav"
         minSdk 21
         targetSdk 34
-        versionCode 5
-        versionName "2.3.0"
+        versionCode 6
+        versionName "2.3.1"
 
         // 百度地图 AK：优先从 Gradle 属性注入（CI 通过 -P 传入），否则用占位符
         buildConfigField "String", "BAIDU_AK", "\"${project.findProperty('baidu.ak') ?: 'PLACEHOLDER_AK'}\""

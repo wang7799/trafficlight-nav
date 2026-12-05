@@ -5,10 +5,8 @@ import android.content.Intent
 import android.content.SharedPreferences
 import android.content.pm.PackageManager
 import android.graphics.Color
-import android.location.Location
-import android.location.LocationManager
-import android.media.AudioAttributes
-import android.media.SoundPool
+import android.media.AudioManager
+import android.media.ToneGenerator
 import android.os.Bundle
 import android.os.PowerManager
 import android.view.View
@@ -17,7 +15,10 @@ import androidx.core.content.ContextCompat
 import com.xinglu.trafficlightnav.databinding.ActivityMainBinding
 import com.xinglu.trafficlightnav.model.LightStatus
 import com.xinglu.trafficlightnav.service.TrafficLightPoller
-import com.xinglu.trafficlightnav.util.CoordinateUtil
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 
 /**
  * 红绿灯领航车机版 - 主界面。
@@ -26,24 +27,22 @@ import com.xinglu.trafficlightnav.util.CoordinateUtil
  * - 有定位时：调用百度 probe_lamp API 获取前方路口真实灯态+倒计时
  * - 无定位/API失败时：回退固定循环模拟（红60s→绿40s→黄5s）
  *
- * 提示音：变灯3咚、即将变灯最后3秒每秒1咚
+ * 提示音：ToneGenerator 生成咚咚咚（变灯3咚、即将变灯最后3秒每秒1咚）
  */
 class MainActivity : AppCompatActivity(), CountdownManager.Listener, TrafficLightPoller.Listener {
 
     private lateinit var binding: ActivityMainBinding
     private lateinit var countdownManager: CountdownManager
     private lateinit var wakeLock: PowerManager.WakeLock
-    private lateinit var soundPool: SoundPool
     private lateinit var poller: TrafficLightPoller
+    private var toneGenerator: ToneGenerator? = null
 
     private var voiceEnabled = true
     private var voiceMode = "instant"
-    private var soundBeep: Int = 0
     private var lastBeepSecond = -1
     private var lastLightStatus: LightStatus = LightStatus.UNKNOWN
     private var isUsingRealData = false
 
-    // 模拟循环（回退用）
     private val cycleStates = listOf(
         TrafficLightView.LightState.RED to 60,
         TrafficLightView.LightState.GREEN to 40,
@@ -76,27 +75,21 @@ class MainActivity : AppCompatActivity(), CountdownManager.Listener, TrafficLigh
         )
         wakeLock.acquire()
 
-        // SoundPool
-        val audioAttributes = AudioAttributes.Builder()
-            .setUsage(AudioAttributes.USAGE_ASSISTANCE_SONIFICATION)
-            .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
-            .build()
-        soundPool = SoundPool.Builder()
-            .setMaxStreams(4)
-            .setAudioAttributes(audioAttributes)
-            .build()
-        soundBeep = soundPool.load(this, android.media.AudioManager.STREAM_SYSTEM, 1)
+        // ToneGenerator 生成咚咚咚提示音（不依赖音频资源文件）
+        try {
+            toneGenerator = ToneGenerator(AudioManager.STREAM_SYSTEM, 80)
+        } catch (e: Exception) {
+            toneGenerator = null
+        }
 
         loadVoiceSettings()
 
         countdownManager = CountdownManager.getInstance()
         countdownManager.setListener(this)
 
-        // 红绿灯轮询服务
         poller = TrafficLightPoller(this, 5000)
         poller.setListener(this)
 
-        // 底部按钮：手动切换（仅模拟模式有效）
         binding.btnRed.setOnClickListener {
             switchToMockMode()
             showState(TrafficLightView.LightState.RED, 60)
@@ -128,17 +121,13 @@ class MainActivity : AppCompatActivity(), CountdownManager.Listener, TrafficLigh
             }
         }
 
-        // 检查定位权限
         if (hasLocationPermission()) {
-            // 启动真实 API 轮询
             poller.start()
-            // 同时启动模拟循环作为初始显示（直到真实数据到达）
             showState(TrafficLightView.LightState.RED, 60)
             autoCycleEnabled = true
             binding.switchAuto.isChecked = true
             advanceToNextCycle()
         } else {
-            // 无定位权限，直接用模拟循环
             requestLocationPermission()
             switchToMockMode()
             showState(TrafficLightView.LightState.RED, 60)
@@ -157,7 +146,8 @@ class MainActivity : AppCompatActivity(), CountdownManager.Listener, TrafficLigh
     override fun onDestroy() {
         poller.stop()
         countdownManager.stop()
-        soundPool.release()
+        toneGenerator?.release()
+        toneGenerator = null
         wakeLock.release()
         super.onDestroy()
     }
@@ -177,7 +167,6 @@ class MainActivity : AppCompatActivity(), CountdownManager.Listener, TrafficLigh
     // ===== TrafficLightPoller.Listener =====
 
     override fun onRealTimeLight(light: TrafficLightPoller.RealTimeLight) {
-        // 真实数据到达，切换到真实模式
         if (!isUsingRealData) {
             isUsingRealData = true
             autoCycleEnabled = false
@@ -191,13 +180,11 @@ class MainActivity : AppCompatActivity(), CountdownManager.Listener, TrafficLigh
             LightStatus.UNKNOWN -> TrafficLightView.LightState.OFF
         }
 
-        // 灯色变化时播放提示音
         if (light.status != lastLightStatus && lastLightStatus != LightStatus.UNKNOWN) {
             playBeep(3)
         }
         lastLightStatus = light.status
 
-        // 更新 UI
         binding.trafficLightView.setState(viewState)
         val (statusText, statusColor) = when (light.status) {
             LightStatus.RED -> getString(R.string.red_light) to R.color.light_red
@@ -209,7 +196,6 @@ class MainActivity : AppCompatActivity(), CountdownManager.Listener, TrafficLigh
         binding.tvStatus.setTextColor(ContextCompat.getColor(this, statusColor))
         binding.colorBar.setBackgroundColor(ContextCompat.getColor(this, statusColor))
 
-        // 用真实倒计时驱动 CountdownManager
         if (light.countdownSeconds > 0) {
             countdownManager.setDuration(light.countdownSeconds)
             countdownManager.start()
@@ -217,7 +203,6 @@ class MainActivity : AppCompatActivity(), CountdownManager.Listener, TrafficLigh
     }
 
     override fun onFallback() {
-        // API 失败，如果之前是真实模式则回退模拟
         if (isUsingRealData) {
             switchToMockMode()
             advanceToNextCycle()
@@ -284,15 +269,22 @@ class MainActivity : AppCompatActivity(), CountdownManager.Listener, TrafficLigh
 
     // ===== 提示音 =====
 
+    /**
+     * 播放咚咚咚提示音（ToneGenerator，在后台协程执行，不阻塞主线程）。
+     * @param times 连续播放次数
+     */
     private fun playBeep(times: Int) {
         if (!voiceEnabled || voiceMode == "silent") return
-        val interval = if (voiceMode == "gentle") 400L else 250L
-        Thread {
+        val intervalMs = if (voiceMode == "gentle") 400L else 250L
+        CoroutineScope(Dispatchers.IO).launch {
+            val tone = toneGenerator ?: return@launch
             for (i in 0 until times) {
-                soundPool.play(soundBeep, 0.6f, 0.6f, 1, 0, 1f)
-                try { Thread.sleep(interval) } catch (_: InterruptedException) {}
+                try {
+                    tone.startTone(ToneGenerator.TONE_PROP_BEEP, 150)
+                } catch (_: Exception) {}
+                delay(intervalMs)
             }
-        }.start()
+        }
     }
 
     // ===== 设置 =====

@@ -34,7 +34,7 @@
     <string name="voice_mode_silent">静音</string>
     <string name="pref_category_about">关于</string>
     <string name="pref_app_version">版本</string>
-    <string name="pref_app_version_value">2.3.0</string>
+    <string name="pref_app_version_value">2.3.1</string>
     <string name="action_ok">确定</string>
     <string name="action_cancel">取消</string>
 

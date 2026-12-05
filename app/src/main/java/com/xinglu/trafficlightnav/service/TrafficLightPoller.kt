@@ -6,22 +6,21 @@ import com.xinglu.trafficlightnav.BuildConfig
 import com.xinglu.trafficlightnav.api.ProbeLampRequest
 import com.xinglu.trafficlightnav.api.RetrofitClient
 import com.xinglu.trafficlightnav.model.LightStatus
-import com.xinglu.trafficlightnav.model.TrafficLight
 import com.xinglu.trafficlightnav.util.CoordinateUtil
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
-import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.callbackFlow
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 /**
  * 红绿灯轮询服务：定时调用百度 probe_lamp API 获取前方路口真实灯态和倒计时。
  *
  * 每 [intervalMs] 毫秒查询一次，通过回调通知 UI 更新。
  * 查询失败时回调 onFallback，UI 可回退到模拟循环。
+ * 网络请求在 IO 线程执行，避免 NetworkOnMainThreadException。
  */
 class TrafficLightPoller(
     private val context: Context,
@@ -36,11 +35,8 @@ class TrafficLightPoller(
     )
 
     interface Listener {
-        /** 真实数据到达 */
         fun onRealTimeLight(light: RealTimeLight)
-        /** API 不可用或失败，UI 应回退模拟 */
         fun onFallback()
-        /** 定位不可用 */
         fun onLocationUnavailable()
     }
 
@@ -51,7 +47,6 @@ class TrafficLightPoller(
         this.listener = listener
     }
 
-    /** 开始轮询。 */
     fun start() {
         stop()
         pollJob = CoroutineScope(Dispatchers.Main).launch {
@@ -62,7 +57,6 @@ class TrafficLightPoller(
         }
     }
 
-    /** 停止轮询。 */
     fun stop() {
         pollJob?.cancel()
         pollJob = null
@@ -76,7 +70,6 @@ class TrafficLightPoller(
                 return
             }
 
-            // WGS84 → BD09LL
             val (bdLat, bdLng) = CoordinateUtil.wgs84ToBd09ll(location.latitude, location.longitude)
             val locTime = System.currentTimeMillis() / 1000
             val ak = BuildConfig.BAIDU_AK
@@ -91,7 +84,10 @@ class TrafficLightPoller(
                 first_crossing = 0
             )
 
-            val response = RetrofitClient.getApi().probeLamp(request).execute()
+            // 网络请求在 IO 线程执行
+            val response = withContext(Dispatchers.IO) {
+                RetrofitClient.getApi().probeLamp(request).execute()
+            }
 
             if (response.isSuccessful && response.body() != null && response.body()!!.status == 0) {
                 val results = response.body()!!.result
@@ -103,17 +99,12 @@ class TrafficLightPoller(
                         val lamp = lamps[0]
                         val status = lampStatusToEnum(lamp.lampStatus1)
                         val countdown = lamp.countDown1?.let { if (it == 10000) 0 else it } ?: 0
-                        val realTime = RealTimeLight(
-                            status = status,
-                            countdownSeconds = countdown,
-                            distance = crossing.distance,
-                            linkId = lamp.linkid
+                        listener?.onRealTimeLight(
+                            RealTimeLight(status, countdown, crossing.distance, lamp.linkid)
                         )
-                        listener?.onRealTimeLight(realTime)
                         return
                     }
                 }
-                // 有响应但无路口数据
                 listener?.onFallback()
             } else {
                 listener?.onFallback()
@@ -124,7 +115,6 @@ class TrafficLightPoller(
     }
 
     private fun lampStatusToEnum(code: Int?): LightStatus {
-        if (code == null) return LightStatus.UNKNOWN
         return when (code) {
             21 -> LightStatus.RED
             22 -> LightStatus.YELLOW
