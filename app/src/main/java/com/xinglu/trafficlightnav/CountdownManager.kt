@@ -5,7 +5,9 @@ import android.os.Looper
 import java.util.concurrent.TimeUnit
 
 /**
- * 鍊掕鏃剁鐞嗗櫒锛氫互 1 绉掍负 tick 閫掑噺鍓╀綑绉掓暟锛屽苟鍦ㄦ瘡 tick 閫氳繃鍥炶皟閫氱煡 UI銆? * 鏀寔璁惧畾鐩爣绉掓暟銆佸紑濮嬨€佹殏鍋溿€佸仠姝€侀噸缃€? */
+ * 倒计时管理器：以 1 秒为 tick 递减剩余秒数，并在每 tick 通过回调通知 UI。
+ * 支持设定目标秒数、开始、暂停、停止、重置。
+ */
 class CountdownManager private constructor(
     private val handler: Handler,
     private val intervalMillis: Long = 1000
@@ -22,25 +24,23 @@ class CountdownManager private constructor(
     private var isRunning: Boolean = false
     private var startTimeMillis: Long = 0
 
-    private val runnable: Runnable = object : Runnable {
-        override fun run() {
-            if (!isRunning) return
+    private val runnable = Runnable {
+        if (!isRunning) return@Runnable
 
-            val now = System.currentTimeMillis()
-            val elapsed = TimeUnit.MILLISECONDS.toSeconds(now - startTimeMillis)
-            var newRemaining = targetSeconds - elapsed.toInt()
+        val now = System.currentTimeMillis()
+        val elapsed = TimeUnit.MILLISECONDS.toSeconds(now - startTimeMillis)
+        var newRemaining = targetSeconds - elapsed.toInt()
 
-            if (newRemaining <= 0) {
-                newRemaining = 0
-                remainingSeconds = 0
-                isRunning = false
-                handler.removeCallbacks(this)
-                listener?.onFinished()
-            } else {
-                remainingSeconds = newRemaining
-                listener?.onTick(remainingSeconds)
-                handler.postDelayed(this, intervalMillis)
-            }
+        if (newRemaining <= 0) {
+            newRemaining = 0
+            remainingSeconds = 0
+            isRunning = false
+            handler.removeCallbacks(runnable)
+            listener?.onFinished()
+        } else {
+            remainingSeconds = newRemaining
+            listener?.onTick(remainingSeconds)
+            handler.postDelayed(runnable, intervalMillis)
         }
     }
 
@@ -60,7 +60,7 @@ class CountdownManager private constructor(
         this.listener = listener
     }
 
-    /** 璁剧疆鎬绘椂闀匡紙绉掞級锛屼笉鑷姩寮€濮?*/
+    /** 设置总时长（秒），不自动开始 */
     fun setDuration(seconds: Int) {
         targetSeconds = seconds.coerceAtLeast(0)
         remainingSeconds = targetSeconds
@@ -69,7 +69,7 @@ class CountdownManager private constructor(
         listener?.onTick(remainingSeconds)
     }
 
-    /** 寮€濮嬪€掕鏃?*/
+    /** 开始倒计时 */
     fun start() {
         if (remainingSeconds <= 0) return
         isRunning = true
@@ -79,13 +79,13 @@ class CountdownManager private constructor(
         handler.postDelayed(runnable, intervalMillis)
     }
 
-    /** 鏆傚仠鍊掕鏃讹紙鍓╀綑鏃堕棿淇濈暀锛?*/
+    /** 暂停倒计时（剩余时间保留） */
     fun pause() {
         isRunning = false
         handler.removeCallbacks(runnable)
     }
 
-    /** 鍋滄骞堕噸缃埌鍒濆鏃堕暱 */
+    /** 停止并重置到初始时长 */
     fun reset() {
         isRunning = false
         handler.removeCallbacks(runnable)
@@ -93,7 +93,7 @@ class CountdownManager private constructor(
         listener?.onTick(remainingSeconds)
     }
 
-    /** 鍋滄骞舵竻闆?*/
+    /** 停止并清零 */
     fun stop() {
         isRunning = false
         handler.removeCallbacks(runnable)
