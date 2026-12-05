@@ -8,7 +8,7 @@
     <string name="green_light">绿灯</string>
 
     <!-- 倒计时与单位 -->
-    <string name="countdown_label">倒计时</string>
+    <string name="countdown_label">当前灯色</string>
     <string name="seconds_unit">秒</string>
     <string name="status_unknown">未知</string>
     <string name="super_distance">超视距 2km</string>
@@ -24,28 +24,22 @@
     <string name="pref_bg_color_summary">快捷修改背景色，适配车机桌面</string>
     <string name="pref_bg_opacity">背景透明度</string>
     <string name="pref_bg_opacity_summary">0% = 全透明，100% = 不透明</string>
-    <string name="pref_category_voice">语音播报</string>
-    <string name="pref_voice_enabled">开启语音播报</string>
-    <string name="pref_voice_enabled_summary">红变绿、起步、减速等灯自动播报</string>
-    <string name="pref_voice_mode">播报模式</string>
-    <string name="pref_voice_mode_summary">多种播报模式任您选择</string>
-    <string name="voice_mode_instant">即时播报</string>
-    <string name="voice_mode_gentle">轻柔播报</string>
+    <string name="pref_category_voice">提示音</string>
+    <string name="pref_voice_enabled">开启提示音</string>
+    <string name="pref_voice_enabled_summary">变灯及即将变灯时咚咚咚提醒</string>
+    <string name="pref_voice_mode">提示模式</string>
+    <string name="pref_voice_mode_summary">选择提示音的节奏</string>
+    <string name="voice_mode_instant">急促（快咚咚咚）</string>
+    <string name="voice_mode_gentle">舒缓（慢咚咚咚）</string>
     <string name="voice_mode_silent">静音</string>
     <string name="pref_category_about">关于</string>
     <string name="pref_app_version">版本</string>
-    <string name="pref_app_version_value">2.0.0</string>
+    <string name="pref_app_version_value">2.2.0</string>
     <string name="action_ok">确定</string>
     <string name="action_cancel">取消</string>
 
     <!-- 超视距探测页 -->
     <string name="traffic_lights_subtitle">前方2km内红绿灯</string>
-    <string name="range_label">半径：2000米</string>
+    <string name="range_label">半径 2000m</string>
     <string name="empty_traffic_lights">附近暂无红绿灯数据</string>
-
-    <!-- 语音播报文案 -->
-    <string name="speak_red">红灯亮了，请停车</string>
-    <string name="speak_yellow">黄灯亮了，请减速</string>
-    <string name="speak_green">绿灯亮了，可以起步</string>
-    <string name="speak_soon">马上要变灯了，请注意</string>
 </resources>

@@ -3,6 +3,7 @@ package com.xinglu.trafficlightnav
 import android.content.Context
 import android.graphics.Canvas
 import android.graphics.Paint
+import android.graphics.RectF
 import android.util.AttributeSet
 import android.view.View
 import androidx.core.content.ContextCompat
@@ -10,6 +11,7 @@ import androidx.core.content.ContextCompat
 /**
  * 车机专用红绿灯自定义 View。
  * 绘制竖直排列的红 / 黄 / 绿三盏灯，当前状态高亮，其余灯熄灭。
+ * 带圆角灯框背景和径向发光效果。
  */
 class TrafficLightView @JvmOverloads constructor(
     context: Context,
@@ -23,13 +25,13 @@ class TrafficLightView @JvmOverloads constructor(
 
     private val lightPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.FILL }
     private val glowPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.FILL }
+    private val framePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.FILL }
+    private val highlightPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE }
 
     private var state: LightState = LightState.OFF
 
-    // 单位 dp，会在 onSizeChanged 中换算成 px
-    private var diameterDp = 180f
-    private var gapDp = 28f
-    private var outerMarginDp = 44f
+    private var diameterDp = 100f
+    private var gapDp = 16f
 
     private var cx = 0f
     private var cy = 0f
@@ -39,7 +41,6 @@ class TrafficLightView @JvmOverloads constructor(
     private val colors: IntArray
 
     init {
-        // 颜色索引：0=背景, 1=红, 2=黄, 3=绿, 4=熄灭（兼容 minSdk 21，使用 ContextCompat）
         colors = intArrayOf(
             ContextCompat.getColor(context, android.R.color.transparent),
             ContextCompat.getColor(context, R.color.light_red),
@@ -61,7 +62,7 @@ class TrafficLightView @JvmOverloads constructor(
         val density = context.resources.displayMetrics.density
         val diameter = diameterDp * density
         radius = diameter / 2f
-        glowRadius = radius * 1.35f
+        glowRadius = radius * 1.4f
         cx = w / 2f
         cy = h / 2f
     }
@@ -71,9 +72,8 @@ class TrafficLightView @JvmOverloads constructor(
 
         val density = context.resources.displayMetrics.density
         val gap = gapDp * density
-        val outerMargin = outerMarginDp * density
+        val framePadding = 12f * density
 
-        // 绘制三盏灯的中心位置（从上到下：红、黄、绿）
         val positions = floatArrayOf(
             cy - (radius + gap),
             cy,
@@ -87,33 +87,50 @@ class TrafficLightView @JvmOverloads constructor(
             LightState.OFF -> 0
         }
 
-        // 外轮廓暗背景（让熄灭状态也有立体感）
+        // 1. 绘制圆角灯框背景
+        val frameTop = positions[0] - radius - framePadding
+        val frameBottom = positions[2] + radius + framePadding
+        val frameLeft = cx - radius - framePadding
+        val frameRight = cx + radius + framePadding
+        val frameRect = RectF(frameLeft, frameTop, frameRight, frameBottom)
+        framePaint.color = ContextCompat.getColor(context, R.color.bg_surface)
+        canvas.drawRoundRect(frameRect, 20f * density, 20f * density, framePaint)
+
+        // 2. 绘制熄灭灯底色
         lightPaint.color = colors[4]
         for (i in positions.indices) {
             canvas.drawCircle(cx, positions[i], radius, lightPaint)
         }
 
-        // 发光晕晕（仅当前亮灯）
+        // 3. 绘制发光光晕（仅当前亮灯）
         if (stateIndex > 0) {
             glowPaint.color = colors[stateIndex]
-            glowPaint.alpha = 90
+            glowPaint.alpha = 50
             canvas.drawCircle(cx, positions[stateIndex - 1], glowRadius, glowPaint)
+            glowPaint.alpha = 25
+            canvas.drawCircle(cx, positions[stateIndex - 1], glowRadius * 1.2f, glowPaint)
         }
 
-        // 三盏灯本体
+        // 4. 绘制三盏灯本体
         for (i in positions.indices) {
             val isActive = (i + 1 == stateIndex)
             lightPaint.color = if (isActive) colors[i + 1] else colors[4]
             canvas.drawCircle(cx, positions[i], radius, lightPaint)
 
-            // 亮灯时画亮边高光
+            // 亮灯时画高光边
             if (isActive) {
-                val highlight = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-                    style = Paint.Style.STROKE
-                    color = 0x33FFFFFF.toInt()
-                    strokeWidth = density * 3f
-                }
-                canvas.drawCircle(cx, positions[i], radius * 0.92f, highlight)
+                highlightPaint.color = 0x55FFFFFF.toInt()
+                highlightPaint.strokeWidth = density * 2f
+                canvas.drawCircle(cx, positions[i], radius * 0.9f, highlightPaint)
+
+                // 内部高光点（模拟反光）
+                lightPaint.color = 0x33FFFFFF.toInt()
+                canvas.drawCircle(
+                    cx - radius * 0.25f,
+                    positions[i] - radius * 0.25f,
+                    radius * 0.3f,
+                    lightPaint
+                )
             }
         }
     }

@@ -1,15 +1,14 @@
 package com.xinglu.trafficlightnav
 
 import android.view.LayoutInflater
-import android.view.View
 import android.view.ViewGroup
-import android.widget.TextView
 import androidx.recyclerview.widget.RecyclerView
 import com.xinglu.trafficlightnav.databinding.ItemTrafficLightBinding
+import com.xinglu.trafficlightnav.model.LightStatus
 import com.xinglu.trafficlightnav.model.TrafficLight
 
 /**
- * 红绿灯列表适配器：展示前方2km内的红绿灯，状态灯色高亮，距离与倒计时同步。
+ * 红绿灯列表适配器：卡片式布局，灯色圆点 + 距离 + 名称 + 状态 + 倒计时。
  */
 class TrafficLightAdapter :
     RecyclerView.Adapter<TrafficLightAdapter.ViewHolder>() {
@@ -37,19 +36,26 @@ class TrafficLightAdapter :
             val context = binding.root.context
             binding.tvName.text = light.name
             binding.tvDistance.text = if (light.distanceMeters >= 1000) {
-                "${light.distanceMeters / 1000}km"
+                String.format("%.1fkm", light.distanceMeters / 1000.0)
             } else {
                 "${light.distanceMeters}m"
             }
             binding.tvStatus.text = light.statusLabel(context)
-            binding.tvStatus.setTextColor(
-                context.resources.getColor(light.statusColorRes(), null)
-            )
+            binding.tvStatus.setTextColor(context.resources.getColor(light.statusColorRes(), null))
             binding.tvCountdown.text = if (light.countdownSeconds > 0) {
                 "${light.countdownSeconds}秒"
             } else {
-                context.getString(com.xinglu.trafficlightnav.R.string.seconds_unit)
+                "--"
             }
+
+            // 灯色圆点
+            val dotRes = when (light.status) {
+                LightStatus.RED -> R.drawable.dot_red
+                LightStatus.YELLOW -> R.drawable.dot_yellow
+                LightStatus.GREEN -> R.drawable.dot_green
+                LightStatus.UNKNOWN -> R.drawable.dot_gray
+            }
+            binding.lightDot.setBackgroundResource(dotRes)
         }
     }
 }

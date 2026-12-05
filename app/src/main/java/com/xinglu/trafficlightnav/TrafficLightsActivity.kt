@@ -58,8 +58,7 @@ class TrafficLightsActivity : AppCompatActivity() {
 
         if (!locationProvider.hasLocationPermission()) {
             locationProvider.requestLocationPermission(this)
-            binding.tvEmpty.text = getString(R.string.empty_traffic_lights)
-            binding.tvEmpty.visibility = View.VISIBLE
+            binding.emptyLayout.visibility = View.VISIBLE
             binding.recyclerView.visibility = View.GONE
             return
         }
@@ -82,7 +81,7 @@ class TrafficLightsActivity : AppCompatActivity() {
         if (requestCode == 1001) {
             val granted = grantResults.isNotEmpty() && grantResults[0] == PackageManager.PERMISSION_GRANTED
             if (granted) {
-                binding.tvEmpty.visibility = View.GONE
+                binding.emptyLayout.visibility = View.GONE
                 binding.recyclerView.visibility = View.VISIBLE
                 startLocationUpdates()
                 loadNearbyTrafficLights()
@@ -119,11 +118,10 @@ class TrafficLightsActivity : AppCompatActivity() {
 
                 adapter.submitList(withDistance)
 
-                binding.tvEmpty.visibility = if (withDistance.isEmpty()) View.VISIBLE else View.GONE
+                binding.emptyLayout.visibility = if (withDistance.isEmpty()) View.VISIBLE else View.GONE
                 binding.recyclerView.visibility = if (withDistance.isEmpty()) View.GONE else View.VISIBLE
             } catch (e: Exception) {
-                binding.tvEmpty.text = getString(R.string.empty_traffic_lights)
-                binding.tvEmpty.visibility = View.VISIBLE
+                binding.emptyLayout.visibility = View.VISIBLE
                 binding.recyclerView.visibility = View.GONE
             }
         }
