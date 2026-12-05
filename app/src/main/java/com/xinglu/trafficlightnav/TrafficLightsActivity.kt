@@ -17,16 +17,14 @@ import com.xinglu.trafficlightnav.repository.RemoteTrafficLightRepository
 import com.xinglu.trafficlightnav.repository.TrafficLightRepository
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 /**
- * 红绿灯领航车机版 - 超视距探测页。
- *
- * 展示前方2km内的红绿灯路口：名称、距离、灯色、倒计时。
- * 位置来自 LocationProvider（GPS/网络）；数据来自 TrafficLightRepository（默认模拟数据，
- * 接入真实API时替换为 RemoteTrafficLightRepository 即可）。
- */
+ * 绾㈢豢鐏鑸溅鏈虹増 - 瓒呰璺濇帰娴嬮〉銆? *
+ * 灞曠ず鍓嶆柟2km鍐呯殑绾㈢豢鐏矾鍙ｏ細鍚嶇О銆佽窛绂汇€佺伅鑹层€佸€掕鏃躲€? * 浣嶇疆鏉ヨ嚜 LocationProvider锛圙PS/缃戠粶锛夛紱鏁版嵁鏉ヨ嚜 TrafficLightRepository锛堥粯璁ゆā鎷熸暟鎹紝
+ * 鎺ュ叆鐪熷疄API鏃舵浛鎹负 RemoteTrafficLightRepository 鍗冲彲锛夈€? */
 class TrafficLightsActivity : AppCompatActivity() {
 
     private lateinit var binding: ActivityTrafficLightsBinding
@@ -58,10 +56,9 @@ class TrafficLightsActivity : AppCompatActivity() {
         locationProvider = LocationProvider(this)
         repository = RemoteTrafficLightRepository(this)
 
-        // 权限检查
-        if (!locationProvider.hasLocationPermission()) {
+        // 鏉冮檺妫€鏌?        if (!locationProvider.hasLocationPermission()) {
             locationProvider.requestLocationPermission(this)
-            binding.tvEmpty.text = "请授予定位权限以查看附近红绿灯"
+            binding.tvEmpty.text = "璇锋巿浜堝畾浣嶆潈闄愪互鏌ョ湅闄勮繎绾㈢豢鐏?
             binding.tvEmpty.visibility = View.VISIBLE
             binding.recyclerView.visibility = View.GONE
             return
@@ -90,7 +87,7 @@ class TrafficLightsActivity : AppCompatActivity() {
                 startLocationUpdates()
                 loadNearbyTrafficLights()
             } else {
-                Toast.makeText(this, "未授予定位权限，无法显示附近红绿灯", Toast.LENGTH_LONG).show()
+                Toast.makeText(this, "鏈巿浜堝畾浣嶆潈闄愶紝鏃犳硶鏄剧ず闄勮繎绾㈢豢鐏?, Toast.LENGTH_LONG).show()
             }
         }
     }
@@ -104,7 +101,7 @@ class TrafficLightsActivity : AppCompatActivity() {
         }
     }
 
-    /** 加载附近红绿灯，并计算与当前位置的直线距离。 */
+    /** 鍔犺浇闄勮繎绾㈢豢鐏紝骞惰绠椾笌褰撳墠浣嶇疆鐨勭洿绾胯窛绂汇€?*/
     private fun loadNearbyTrafficLights() {
         CoroutineScope(Dispatchers.Main).launch {
             try {
@@ -116,7 +113,7 @@ class TrafficLightsActivity : AppCompatActivity() {
                     val distance = currentLocation?.let { loc ->
                         calculateDistanceMeters(
                             loc.latitude, loc.longitude, light.latitude, light.longitude
-                        )
+                        ).toInt()
                     } ?: light.distanceMeters
                     light.copy(distanceMeters = distance)
                 }.sortedBy { it.distanceMeters }
@@ -126,16 +123,16 @@ class TrafficLightsActivity : AppCompatActivity() {
                 binding.tvEmpty.visibility = if (withDistance.isEmpty()) View.VISIBLE else View.GONE
                 binding.recyclerView.visibility = if (withDistance.isEmpty()) View.GONE else View.VISIBLE
             } catch (e: Exception) {
-                binding.tvEmpty.text = "加载红绿灯数据失败"
+                binding.tvEmpty.text = "鍔犺浇绾㈢豢鐏暟鎹け璐?
                 binding.tvEmpty.visibility = View.VISIBLE
                 binding.recyclerView.visibility = View.GONE
             }
         }
     }
 
-    /** 两经纬度点间的直线距离（米，Haversine公式）。 */
+    /** 涓ょ粡绾害鐐归棿鐨勭洿绾胯窛绂伙紙绫筹紝Haversine鍏紡锛夈€?*/
     private fun calculateDistanceMeters(lat1: Double, lng1: Double, lat2: Double, lng2: Double): Double {
-        val R = 6371000.0 // 地球半径，米
+        val R = 6371000.0 // 鍦扮悆鍗婂緞锛岀背
         val phi1 = Math.toRadians(lat1)
         val phi2 = Math.toRadians(lat2)
         val deltaPhi = Math.toRadians(lat2 - lat1)
