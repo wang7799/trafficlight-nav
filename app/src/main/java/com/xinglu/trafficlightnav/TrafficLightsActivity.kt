@@ -13,7 +13,7 @@ import androidx.recyclerview.widget.LinearLayoutManager
 import com.xinglu.trafficlightnav.databinding.ActivityTrafficLightsBinding
 import com.xinglu.trafficlightnav.location.LocationProvider
 import com.xinglu.trafficlightnav.model.TrafficLight
-import com.xinglu.trafficlightnav.repository.MockTrafficLightRepository
+import com.xinglu.trafficlightnav.repository.RemoteTrafficLightRepository
 import com.xinglu.trafficlightnav.repository.TrafficLightRepository
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -56,7 +56,7 @@ class TrafficLightsActivity : AppCompatActivity() {
         binding.recyclerView.adapter = adapter
 
         locationProvider = LocationProvider(this)
-        repository = MockTrafficLightRepository.getInstance()
+        repository = RemoteTrafficLightRepository(this)
 
         // 权限检查
         if (!locationProvider.hasLocationPermission()) {

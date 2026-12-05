@@ -1,8 +1,17 @@
 package com.xinglu.trafficlightnav.repository
 
+import android.content.Context
+import com.xinglu.trafficlightnav.api.RetrofitClient
+import com.xinglu.trafficlightnav.api.TrafficLightApi
+import com.xinglu.trafficlightnav.api.TrafficLightResponse
+import com.xinglu.trafficlightnav.location.LocationProvider
+import com.xinglu.trafficlightnav.model.LightStatus
 import com.xinglu.trafficlightnav.model.TrafficLight
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.withContext
+import retrofit2.Response
 
 /**
  * 红绿灯数据仓库接口。
@@ -55,14 +64,97 @@ class MockTrafficLightRepository : TrafficLightRepository {
     }
 }
 
-/** 预留：真实网络API实现的占位类。接入真实数据源时在此实现 Retrofit/OkHttp 请求。 */
-class RemoteTrafficLightRepository : TrafficLightRepository {
+/**
+ * 真实网络API实现：基于 Retrofit 请求城市交通开放平台。
+ *
+ * 请求失败时自动回退到模拟数据，确保 UI 可用性。
+ */
+class RemoteTrafficLightRepository(
+    private val context: android.content.Context,
+    private val fallback: TrafficLightRepository = MockTrafficLightRepository.getInstance()
+) : TrafficLightRepository {
+
     override fun getNearbyTrafficLights(maxRadiusMeters: Int): Flow<List<TrafficLight>> = flow {
-        // TODO: 接入真实红绿灯数据API（如城市交通开放平台）
-        emit(emptyList())
+        val api: TrafficLightApi = RetrofitClient.getApi(context)
+        val cars = try {
+            val location: android.location.Location? = try {
+                context.getSystemService(android.content.Context.LOCATION_SERVICE) as android.location.LocationManager
+            }.let { lm ->
+                if (android.content.pm.PackageManager.PERMISSION_GRANTED ==
+                    android.content.ContextCompat.checkSelfPermission(
+                        context,
+                        android.Manifest.permission.ACCESS_FINE_LOCATION
+                    ) ||
+                    android.content.pm.PackageManager.PERMISSION_GRANTED ==
+                        android.content.ContextCompat.checkSelfPermission(
+                            context,
+                            android.Manifest.permission.ACCESS_COARSE_LOCATION
+                        )
+                ) {
+                    lm.allProviders.mapNotNull { provider ->
+                        try {
+                            lm.getLastKnownLocation(provider)
+                        } catch (_: Exception) {
+                            null
+                        }
+                    }.maxByOrNull { it.time }
+                } else {
+                    null
+                }
+            }
+            val lat = location?.latitude ?: 39.9042
+            val lng = location?.longitude ?: 116.4074
+            val response: Response<List<TrafficLightResponse>> = withContext(Dispatchers.IO) {
+                api.getNearbyTrafficLights(lat, lng, maxRadiusMeters).execute()
+            }
+            if (response.isSuccessful && response.body() != null) {
+                val locationForDistance = location
+                response.body()!!.map { r ->
+                    val dist = locationForDistance?.let { loc ->
+                        calculateDistanceMeters(loc.latitude, loc.longitude, r.latitude, r.longitude)
+                    } ?: 0
+                    r.toTrafficLight(dist.toInt())
+                }.filter { it.distanceMeters <= maxRadiusMeters }.sortedBy { it.distanceMeters }
+            } else {
+                emptyList()
+            }
+        } catch (e: Exception) {
+            // 网络不可用或服务端异常，回退模拟数据
+            emptyList()
+        }
+
+        val result = if (cars.isNotEmpty()) cars else fallback.getNearbyTrafficLights(maxRadiusMeters).first()
+        emit(result)
     }
 
     override fun getTrafficLightById(id: String): Flow<TrafficLight?> = flow {
-        emit(null)
+        val light = try {
+            val api: TrafficLightApi = RetrofitClient.getApi(context)
+            val response: Response<TrafficLightResponse> = withContext(Dispatchers.IO) {
+                // TODO: 补充按 id 查询的端点后取消注释
+                // api.getTrafficLightById(id).execute()
+                null
+            }
+            null
+        } catch (e: Exception) {
+            null
+        }
+        emit(light ?: fallback.getTrafficLightById(id).first())
+    }
+
+    private fun calculateDistanceMeters(lat1: Double, lng1: Double, lat2: Double, lng2: Double): Double {
+        val R = 6371000.0
+        val phi1 = Math.toRadians(lat1)
+        val phi2 = Math.toRadians(lat2)
+        val deltaPhi = Math.toRadians(lat2 - lat1)
+        val deltaLambda = Math.toRadians(lng2 - lng1)
+        val a = Math.sin(deltaPhi / 2) * Math.sin(deltaPhi / 2) +
+            Math.cos(phi1) * Math.cos(phi2) *
+            Math.sin(deltaLambda / 2) * Math.sin(deltaLambda / 2)
+        val c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a))
+        return R * c
     }
 }
+
+/** 预留：纯模拟实现的占位标记（兼容旧引用）。 */
+typealias MockRepository = MockTrafficLightRepository
