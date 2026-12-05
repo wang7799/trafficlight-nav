@@ -11,12 +11,8 @@ buildscript {
     }
 }
 
-allprojects {
-    repositories {
-        google()
-        mavenCentral()
-    }
-}
+// NOTE: repositories are declared in settings.gradle (dependencyResolutionManagement)
+// Do NOT add allprojects { repositories {} } here — it conflicts with FAIL_ON_PROJECT_REPOS.
 
 tasks.register("clean", Delete) {
     delete rootProject.buildDir
