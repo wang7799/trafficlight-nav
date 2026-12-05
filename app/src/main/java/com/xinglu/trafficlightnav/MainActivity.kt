@@ -3,8 +3,10 @@ package com.xinglu.trafficlightnav
 import android.content.Context
 import android.content.Intent
 import android.content.SharedPreferences
+import android.content.pm.PackageManager
 import android.graphics.Color
-import android.graphics.PorterDuff
+import android.location.Location
+import android.location.LocationManager
 import android.media.AudioAttributes
 import android.media.SoundPool
 import android.os.Bundle
@@ -13,32 +15,35 @@ import android.view.View
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.content.ContextCompat
 import com.xinglu.trafficlightnav.databinding.ActivityMainBinding
-import com.xinglu.trafficlightnav.model.TrafficLight
+import com.xinglu.trafficlightnav.model.LightStatus
+import com.xinglu.trafficlightnav.service.TrafficLightPoller
+import com.xinglu.trafficlightnav.util.CoordinateUtil
 
 /**
  * 红绿灯领航车机版 - 主界面。
  *
- * 特性：
- * - 全屏、横屏、常亮，适合车机长时间展示
- * - 超大倒计时 + 当前灯色状态 + 灯色指示条
- * - 手动/自动循环切换
- * - 咚咚咚提示音（SoundPool，变灯/即将变灯时触发）
- * - 背景颜色与透明度自定义
+ * 数据来源：
+ * - 有定位时：调用百度 probe_lamp API 获取前方路口真实灯态+倒计时
+ * - 无定位/API失败时：回退固定循环模拟（红60s→绿40s→黄5s）
+ *
+ * 提示音：变灯3咚、即将变灯最后3秒每秒1咚
  */
-class MainActivity : AppCompatActivity(), CountdownManager.Listener {
+class MainActivity : AppCompatActivity(), CountdownManager.Listener, TrafficLightPoller.Listener {
 
     private lateinit var binding: ActivityMainBinding
     private lateinit var countdownManager: CountdownManager
     private lateinit var wakeLock: PowerManager.WakeLock
     private lateinit var soundPool: SoundPool
+    private lateinit var poller: TrafficLightPoller
 
     private var voiceEnabled = true
-    private var voiceMode = "instant" // instant | gentle | silent
-
-    // SoundPool 音效 ID
+    private var voiceMode = "instant"
     private var soundBeep: Int = 0
     private var lastBeepSecond = -1
+    private var lastLightStatus: LightStatus = LightStatus.UNKNOWN
+    private var isUsingRealData = false
 
+    // 模拟循环（回退用）
     private val cycleStates = listOf(
         TrafficLightView.LightState.RED to 60,
         TrafficLightView.LightState.GREEN to 40,
@@ -71,7 +76,7 @@ class MainActivity : AppCompatActivity(), CountdownManager.Listener {
         )
         wakeLock.acquire()
 
-        // 初始化 SoundPool（咚咚咚提示音）
+        // SoundPool
         val audioAttributes = AudioAttributes.Builder()
             .setUsage(AudioAttributes.USAGE_ASSISTANCE_SONIFICATION)
             .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
@@ -80,7 +85,6 @@ class MainActivity : AppCompatActivity(), CountdownManager.Listener {
             .setMaxStreams(4)
             .setAudioAttributes(audioAttributes)
             .build()
-        // 加载系统自带的 UI 提示音
         soundBeep = soundPool.load(this, android.media.AudioManager.STREAM_SYSTEM, 1)
 
         loadVoiceSettings()
@@ -88,49 +92,60 @@ class MainActivity : AppCompatActivity(), CountdownManager.Listener {
         countdownManager = CountdownManager.getInstance()
         countdownManager.setListener(this)
 
-        // 底部按钮：手动切换状态
+        // 红绿灯轮询服务
+        poller = TrafficLightPoller(this, 5000)
+        poller.setListener(this)
+
+        // 底部按钮：手动切换（仅模拟模式有效）
         binding.btnRed.setOnClickListener {
-            autoCycleEnabled = false
-            binding.switchAuto.isChecked = false
+            switchToMockMode()
             showState(TrafficLightView.LightState.RED, 60)
             playBeep(2)
         }
         binding.btnYellow.setOnClickListener {
-            autoCycleEnabled = false
-            binding.switchAuto.isChecked = false
+            switchToMockMode()
             showState(TrafficLightView.LightState.YELLOW, 5)
             playBeep(1)
         }
         binding.btnGreen.setOnClickListener {
-            autoCycleEnabled = false
-            binding.switchAuto.isChecked = false
+            switchToMockMode()
             showState(TrafficLightView.LightState.GREEN, 40)
             playBeep(3)
         }
 
-        // 设置入口
         binding.btnSettings.setOnClickListener {
             startActivity(Intent(this, SettingsActivity::class.java))
         }
 
-        // 超视距探测入口
         binding.btnSuperDistance.setOnClickListener {
             startActivity(Intent(this, TrafficLightsActivity::class.java))
         }
 
-        // 自动循环开关
         binding.switchAuto.setOnCheckedChangeListener { _, isChecked ->
             autoCycleEnabled = isChecked
-            if (isChecked) {
+            if (isChecked && !isUsingRealData) {
                 advanceToNextCycle()
             }
         }
 
-        // 默认进入红灯并启动自动循环
-        showState(TrafficLightView.LightState.RED, 60)
-        autoCycleEnabled = true
-        binding.switchAuto.isChecked = true
-        advanceToNextCycle()
+        // 检查定位权限
+        if (hasLocationPermission()) {
+            // 启动真实 API 轮询
+            poller.start()
+            // 同时启动模拟循环作为初始显示（直到真实数据到达）
+            showState(TrafficLightView.LightState.RED, 60)
+            autoCycleEnabled = true
+            binding.switchAuto.isChecked = true
+            advanceToNextCycle()
+        } else {
+            // 无定位权限，直接用模拟循环
+            requestLocationPermission()
+            switchToMockMode()
+            showState(TrafficLightView.LightState.RED, 60)
+            autoCycleEnabled = true
+            binding.switchAuto.isChecked = true
+            advanceToNextCycle()
+        }
     }
 
     override fun onResume() {
@@ -140,10 +155,88 @@ class MainActivity : AppCompatActivity(), CountdownManager.Listener {
     }
 
     override fun onDestroy() {
+        poller.stop()
         countdownManager.stop()
         soundPool.release()
         wakeLock.release()
         super.onDestroy()
+    }
+
+    override fun onRequestPermissionsResult(
+        requestCode: Int,
+        permissions: Array<out String>,
+        grantResults: IntArray
+    ) {
+        super.onRequestPermissionsResult(requestCode, permissions, grantResults)
+        if (requestCode == 1001 && grantResults.isNotEmpty() &&
+            grantResults[0] == PackageManager.PERMISSION_GRANTED) {
+            poller.start()
+        }
+    }
+
+    // ===== TrafficLightPoller.Listener =====
+
+    override fun onRealTimeLight(light: TrafficLightPoller.RealTimeLight) {
+        // 真实数据到达，切换到真实模式
+        if (!isUsingRealData) {
+            isUsingRealData = true
+            autoCycleEnabled = false
+            binding.switchAuto.isChecked = false
+        }
+
+        val viewState = when (light.status) {
+            LightStatus.RED -> TrafficLightView.LightState.RED
+            LightStatus.YELLOW -> TrafficLightView.LightState.YELLOW
+            LightStatus.GREEN -> TrafficLightView.LightState.GREEN
+            LightStatus.UNKNOWN -> TrafficLightView.LightState.OFF
+        }
+
+        // 灯色变化时播放提示音
+        if (light.status != lastLightStatus && lastLightStatus != LightStatus.UNKNOWN) {
+            playBeep(3)
+        }
+        lastLightStatus = light.status
+
+        // 更新 UI
+        binding.trafficLightView.setState(viewState)
+        val (statusText, statusColor) = when (light.status) {
+            LightStatus.RED -> getString(R.string.red_light) to R.color.light_red
+            LightStatus.YELLOW -> getString(R.string.yellow_light) to R.color.light_yellow
+            LightStatus.GREEN -> getString(R.string.green_light) to R.color.light_green
+            LightStatus.UNKNOWN -> getString(R.string.status_unknown) to R.color.text_secondary
+        }
+        binding.tvStatus.text = statusText
+        binding.tvStatus.setTextColor(ContextCompat.getColor(this, statusColor))
+        binding.colorBar.setBackgroundColor(ContextCompat.getColor(this, statusColor))
+
+        // 用真实倒计时驱动 CountdownManager
+        if (light.countdownSeconds > 0) {
+            countdownManager.setDuration(light.countdownSeconds)
+            countdownManager.start()
+        }
+    }
+
+    override fun onFallback() {
+        // API 失败，如果之前是真实模式则回退模拟
+        if (isUsingRealData) {
+            switchToMockMode()
+            advanceToNextCycle()
+        }
+    }
+
+    override fun onLocationUnavailable() {
+        if (isUsingRealData) {
+            switchToMockMode()
+            advanceToNextCycle()
+        }
+    }
+
+    // ===== 模拟循环 =====
+
+    private fun switchToMockMode() {
+        isUsingRealData = false
+        autoCycleEnabled = true
+        binding.switchAuto.isChecked = true
     }
 
     private fun showState(state: TrafficLightView.LightState, seconds: Int) {
@@ -157,8 +250,6 @@ class MainActivity : AppCompatActivity(), CountdownManager.Listener {
         }
         binding.tvStatus.text = statusText
         binding.tvStatus.setTextColor(ContextCompat.getColor(this, statusColor))
-
-        // 灯色指示条联动
         binding.colorBar.setBackgroundColor(ContextCompat.getColor(this, statusColor))
 
         countdownManager.setDuration(seconds)
@@ -166,16 +257,16 @@ class MainActivity : AppCompatActivity(), CountdownManager.Listener {
     }
 
     private fun advanceToNextCycle() {
-        if (!autoCycleEnabled) return
+        if (!autoCycleEnabled || isUsingRealData) return
         val (state, seconds) = cycleStates[cycleIndex]
         cycleIndex = (cycleIndex + 1) % cycleStates.size
         showState(state, seconds)
     }
 
+    // ===== CountdownManager.Listener =====
+
     override fun onTick(secondsRemaining: Int) {
         binding.tvCountdown.text = String.format("%02d", secondsRemaining)
-
-        // 即将变灯时（最后3秒）咚咚咚提醒
         if (secondsRemaining <= 3 && secondsRemaining > 0 && secondsRemaining != lastBeepSecond) {
             lastBeepSecond = secondsRemaining
             playBeep(1)
@@ -185,27 +276,26 @@ class MainActivity : AppCompatActivity(), CountdownManager.Listener {
     override fun onFinished() {
         binding.tvCountdown.text = "00"
         lastBeepSecond = -1
-        // 变灯时咚咚咚
-        playBeep(3)
-        if (autoCycleEnabled) {
+        if (!isUsingRealData) {
+            playBeep(3)
             advanceToNextCycle()
         }
     }
 
-    /**
-     * 播放咚咚咚提示音。
-     * @param times 连续播放次数（1=单咚，2=双咚，3=三咚）
-     */
+    // ===== 提示音 =====
+
     private fun playBeep(times: Int) {
         if (!voiceEnabled || voiceMode == "silent") return
         val interval = if (voiceMode == "gentle") 400L else 250L
-        for (i in 0 until times) {
-            soundPool.play(soundBeep, 0.6f, 0.6f, 1, 0, 1f)
-            try {
-                Thread.sleep(interval)
-            } catch (_: InterruptedException) {}
-        }
+        Thread {
+            for (i in 0 until times) {
+                soundPool.play(soundBeep, 0.6f, 0.6f, 1, 0, 1f)
+                try { Thread.sleep(interval) } catch (_: InterruptedException) {}
+            }
+        }.start()
     }
+
+    // ===== 设置 =====
 
     private fun applyBackgroundSettings() {
         val prefs: SharedPreferences = getSharedPreferences("app_settings", Context.MODE_PRIVATE)
@@ -222,5 +312,27 @@ class MainActivity : AppCompatActivity(), CountdownManager.Listener {
         val prefs: SharedPreferences = getSharedPreferences("app_settings", Context.MODE_PRIVATE)
         voiceEnabled = prefs.getBoolean("pref_voice_enabled", true)
         voiceMode = prefs.getString("pref_voice_mode", "instant") ?: "instant"
+    }
+
+    // ===== 权限 =====
+
+    private fun hasLocationPermission(): Boolean {
+        return ContextCompat.checkSelfPermission(this, android.Manifest.permission.ACCESS_FINE_LOCATION) ==
+            PackageManager.PERMISSION_GRANTED ||
+            ContextCompat.checkSelfPermission(this, android.Manifest.permission.ACCESS_COARSE_LOCATION) ==
+                PackageManager.PERMISSION_GRANTED
+    }
+
+    private fun requestLocationPermission() {
+        if (!hasLocationPermission()) {
+            androidx.core.app.ActivityCompat.requestPermissions(
+                this,
+                arrayOf(
+                    android.Manifest.permission.ACCESS_FINE_LOCATION,
+                    android.Manifest.permission.ACCESS_COARSE_LOCATION
+                ),
+                1001
+            )
+        }
     }
 }
