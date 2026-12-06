@@ -85,7 +85,7 @@ class TrafficLightPoller(
                             countdownSeconds = countdown,
                             linkId = item.linkid,
                             roadFlowDirection = item.roadFlowDirection,
-                            outLinkIds = item.outLinkIds
+                            outLinkIds = item.outLinkids
                         )
                     )
                     return
