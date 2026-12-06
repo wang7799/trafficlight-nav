@@ -1,45 +1,49 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- 背景：深色车机底座 -->
-    <color name="bg_main">#0B0E14</color>
-    <color name="bg_card">#141923</color>
-    <color name="bg_card_elevated">#1A2030</color>
-    <color name="bg_surface">#0F131C</color>
+    <!-- 背景 -->
+    <color name="bg_main">#080B11</color>
+    <color name="bg_card">#10141D</color>
+    <color name="bg_card_elevated">#161C28</color>
+    <color name="bg_surface">#0C0F16</color>
+    <color name="bg_glass">#0D1117</color>
 
     <!-- 背景颜色选项 -->
-    <color name="bg_option_deep">#0B0E14</color>
+    <color name="bg_option_deep">#080B11</color>
     <color name="bg_option_black">#000000</color>
     <color name="bg_option_navy">#0A192F</color>
     <color name="bg_option_carbon">#1A1A1A</color>
 
-    <!-- 红绿灯状态颜色（更鲜艳） -->
-    <color name="light_red">#FF3B30</color>
+    <!-- 红绿灯状态颜色 -->
+    <color name="light_red">#FF453A</color>
     <color name="light_yellow">#FFD60A</color>
-    <color name="light_green">#34C759</color>
-    <color name="light_off">#1C2330</color>
+    <color name="light_green">#30D158</color>
+    <color name="light_off">#1A1F2B</color>
 
-    <!-- 灯色发光（半透明，用于光晕） -->
-    <color name="glow_red">#66FF3B30</color>
-    <color name="glow_yellow">#66FFD60A</color>
-    <color name="glow_green">#6634C759</color>
+    <!-- 灯色发光 -->
+    <color name="glow_red">#40FF453A</color>
+    <color name="glow_yellow">#40FFD60A</color>
+    <color name="glow_green">#4030D158</color>
 
-    <!-- 文字颜色 -->
+    <!-- 文字 -->
     <color name="text_primary">#FFFFFF</color>
-    <color name="text_secondary">#8E9AAF</color>
-    <color name="text_tertiary">#5A6478</color>
+    <color name="text_secondary">#98A2B3</color>
+    <color name="text_tertiary">#4A5568</color>
     <color name="text_countdown">#FFFFFF</color>
 
     <!-- 强调色 -->
-    <color name="accent_teal">#00ACC1</color>
+    <color name="accent_teal">#00D4D4</color>
     <color name="accent_blue">#0A84FF</color>
 
     <!-- 分割线 -->
-    <color name="divider">#1C2330</color>
+    <color name="divider">#1A1F2B</color>
 
     <!-- 按钮背景 -->
-    <color name="btn_bg">#1A2030</color>
-    <color name="btn_bg_pressed">#252D40</color>
-    <color name="btn_red_bg">#3D1518</color>
-    <color name="btn_yellow_bg">#3D3410</color>
-    <color name="btn_green_bg">#103D1A</color>
+    <color name="btn_bg">#161C28</color>
+    <color name="btn_red_bg">#2A1215</color>
+    <color name="btn_yellow_bg">#2A2410</color>
+    <color name="btn_green_bg">#0F2A18</color>
+
+    <!-- 状态标签 -->
+    <color name="badge_bg">#1A00D4D4</color>
+    <color name="badge_text">#00D4D4</color>
 </resources>

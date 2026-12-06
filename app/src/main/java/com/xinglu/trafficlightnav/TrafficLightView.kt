@@ -10,8 +10,7 @@ import androidx.core.content.ContextCompat
 
 /**
  * 车机专用红绿灯自定义 View。
- * 绘制竖直排列的红 / 黄 / 绿三盏灯，当前状态高亮，其余灯熄灭。
- * 带圆角灯框背景和径向发光效果。
+ * 圆角灯框 + 径向发光 + 内部反光高光。
  */
 class TrafficLightView @JvmOverloads constructor(
     context: Context,
@@ -19,9 +18,7 @@ class TrafficLightView @JvmOverloads constructor(
     defStyleAttr: Int = 0
 ) : View(context, attrs, defStyleAttr) {
 
-    enum class LightState {
-        RED, YELLOW, GREEN, OFF
-    }
+    enum class LightState { RED, YELLOW, GREEN, OFF }
 
     private val lightPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.FILL }
     private val glowPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.FILL }
@@ -30,8 +27,8 @@ class TrafficLightView @JvmOverloads constructor(
 
     private var state: LightState = LightState.OFF
 
-    private var diameterDp = 100f
-    private var gapDp = 16f
+    private var diameterDp = 80f
+    private var gapDp = 14f
 
     private var cx = 0f
     private var cy = 0f
@@ -62,7 +59,7 @@ class TrafficLightView @JvmOverloads constructor(
         val density = context.resources.displayMetrics.density
         val diameter = diameterDp * density
         radius = diameter / 2f
-        glowRadius = radius * 1.4f
+        glowRadius = radius * 1.5f
         cx = w / 2f
         cy = h / 2f
     }
@@ -72,7 +69,7 @@ class TrafficLightView @JvmOverloads constructor(
 
         val density = context.resources.displayMetrics.density
         val gap = gapDp * density
-        val framePadding = 12f * density
+        val framePadding = 10f * density
 
         val positions = floatArrayOf(
             cy - (radius + gap),
@@ -87,48 +84,48 @@ class TrafficLightView @JvmOverloads constructor(
             LightState.OFF -> 0
         }
 
-        // 1. 绘制圆角灯框背景
+        // 1. 圆角灯框
         val frameTop = positions[0] - radius - framePadding
         val frameBottom = positions[2] + radius + framePadding
         val frameLeft = cx - radius - framePadding
         val frameRight = cx + radius + framePadding
         val frameRect = RectF(frameLeft, frameTop, frameRight, frameBottom)
         framePaint.color = ContextCompat.getColor(context, R.color.bg_surface)
-        canvas.drawRoundRect(frameRect, 20f * density, 20f * density, framePaint)
+        canvas.drawRoundRect(frameRect, 16f * density, 16f * density, framePaint)
 
-        // 2. 绘制熄灭灯底色
+        // 2. 熄灭灯底色
         lightPaint.color = colors[4]
         for (i in positions.indices) {
             canvas.drawCircle(cx, positions[i], radius, lightPaint)
         }
 
-        // 3. 绘制发光光晕（仅当前亮灯）
+        // 3. 发光光晕
         if (stateIndex > 0) {
             glowPaint.color = colors[stateIndex]
-            glowPaint.alpha = 50
+            glowPaint.alpha = 40
             canvas.drawCircle(cx, positions[stateIndex - 1], glowRadius, glowPaint)
-            glowPaint.alpha = 25
-            canvas.drawCircle(cx, positions[stateIndex - 1], glowRadius * 1.2f, glowPaint)
+            glowPaint.alpha = 20
+            canvas.drawCircle(cx, positions[stateIndex - 1], glowRadius * 1.3f, glowPaint)
         }
 
-        // 4. 绘制三盏灯本体
+        // 4. 三盏灯
         for (i in positions.indices) {
             val isActive = (i + 1 == stateIndex)
             lightPaint.color = if (isActive) colors[i + 1] else colors[4]
             canvas.drawCircle(cx, positions[i], radius, lightPaint)
 
-            // 亮灯时画高光边
             if (isActive) {
-                highlightPaint.color = 0x55FFFFFF.toInt()
-                highlightPaint.strokeWidth = density * 2f
-                canvas.drawCircle(cx, positions[i], radius * 0.9f, highlightPaint)
+                // 高光边
+                highlightPaint.color = 0x44FFFFFF.toInt()
+                highlightPaint.strokeWidth = density * 1.5f
+                canvas.drawCircle(cx, positions[i], radius * 0.88f, highlightPaint)
 
-                // 内部高光点（模拟反光）
-                lightPaint.color = 0x33FFFFFF.toInt()
+                // 内部反光点
+                lightPaint.color = 0x28FFFFFF.toInt()
                 canvas.drawCircle(
-                    cx - radius * 0.25f,
-                    positions[i] - radius * 0.25f,
-                    radius * 0.3f,
+                    cx - radius * 0.28f,
+                    positions[i] - radius * 0.28f,
+                    radius * 0.28f,
                     lightPaint
                 )
             }
