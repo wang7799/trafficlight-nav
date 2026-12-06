@@ -1,11 +1,7 @@
 package com.xinglu.trafficlightnav.repository
 
 import android.content.Context
-import android.content.pm.PackageManager
-import android.location.Location
-import android.location.LocationManager
-import androidx.core.content.ContextCompat
-import com.xinglu.trafficlightnav.api.ProbeLampRequest
+import com.xinglu.trafficlightnav.BuildConfig
 import com.xinglu.trafficlightnav.api.RetrofitClient
 import com.xinglu.trafficlightnav.api.TrafficLightApi
 import com.xinglu.trafficlightnav.model.LightStatus
@@ -16,15 +12,11 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.withContext
 
-/**
- * 红绿灯数据仓库接口。
- */
 interface TrafficLightRepository {
     fun getNearbyTrafficLights(maxRadiusMeters: Int): Flow<List<TrafficLight>>
     fun getTrafficLightById(id: String): Flow<TrafficLight?>
 }
 
-/** 本地模拟实现。 */
 class MockTrafficLightRepository : TrafficLightRepository {
 
     private val mockLights = listOf(
@@ -54,66 +46,38 @@ class MockTrafficLightRepository : TrafficLightRepository {
 }
 
 /**
- * 百度地图 API 实现：基于 probe_lamp 前向路口灯态查询。
- *
- * 请求失败时自动回退到模拟数据。
- * AK 来自 BuildConfig.BAIDU_AK（GitHub Secret 注入）。
+ * 百度地图 API 实现：基于 dynamic_lamp_search（按 linkid 查询红绿灯动态）。
  */
 class RemoteTrafficLightRepository(
     private val context: Context,
+    private val linkIds: String = "15295295770,15295212120",
     private val fallback: TrafficLightRepository = MockTrafficLightRepository.getInstance()
 ) : TrafficLightRepository {
 
     override fun getNearbyTrafficLights(maxRadiusMeters: Int): Flow<List<TrafficLight>> = flow {
         val api: TrafficLightApi = RetrofitClient.getApi()
-        val ak = com.xinglu.trafficlightnav.BuildConfig.BAIDU_AK
+        val ak = BuildConfig.BAIDU_AK
 
         val lights: List<TrafficLight> = try {
-            val location = getLastKnownLocation()
-            val lat = location?.latitude ?: 39.9042
-            val lng = location?.longitude ?: 116.4074
-            val locTime = System.currentTimeMillis() / 1000
-
-            val request = ProbeLampRequest(
-                entity_name = "trafficlight_nav_device",
-                lng = lng,
-                lat = lat,
-                loc_time = locTime,
-                coord_type = "bd09ll",
-                ak = ak,
-                first_crossing = 0,
-                speed = null,
-                direction = null
-            )
-
             val response = withContext(Dispatchers.IO) {
-                api.probeLamp(request).execute()
+                api.dynamicLampSearch(linkIds, ak).execute()
             }
 
             if (response.isSuccessful && response.body() != null && response.body()!!.status == 0) {
                 val results = response.body()!!.result ?: emptyList()
-                results.mapNotNull { crossingResult ->
-                    val crossing = crossingResult.crossing ?: return@mapNotNull null
-                    val distance = crossing.distance
-                    if (distance > maxRadiusMeters) return@mapNotNull null
-
-                    val lamps = crossingResult.lamps ?: emptyList()
-                    val firstLamp = lamps.firstOrNull() ?: return@mapNotNull null
-
-                    val status = lampStatusToEnum(firstLamp.lampStatus1)
-                    val countdown = firstLamp.countDown1?.let { if (it == 10000) 0 else it } ?: 0
-                    val name = "路口_${firstLamp.linkid ?: "unknown"}"
-
+                results.mapNotNull { item ->
+                    val status = lampStatusToEnum(item.lampStatus1)
+                    val countdown = item.countDown1?.let { if (it == 10000) 0 else it } ?: 0
                     TrafficLight(
-                        id = firstLamp.linkid ?: "unknown",
-                        name = name,
-                        latitude = lat,
-                        longitude = lng,
+                        id = item.linkid ?: "unknown",
+                        name = "路口_${item.linkid ?: "unknown"}",
+                        latitude = 0.0,
+                        longitude = 0.0,
                         status = status,
                         countdownSeconds = countdown,
-                        distanceMeters = distance
+                        distanceMeters = 0
                     )
-                }.sortedBy { it.distanceMeters }
+                }
             } else {
                 emptyList()
             }
@@ -129,33 +93,12 @@ class RemoteTrafficLightRepository(
         emit(fallback.getTrafficLightById(id).first())
     }
 
-    /** 百度灯态码转枚举。 */
     private fun lampStatusToEnum(code: Int?): LightStatus {
-        if (code == null) return LightStatus.UNKNOWN
         return when (code) {
             21 -> LightStatus.RED
             22 -> LightStatus.YELLOW
             23 -> LightStatus.GREEN
             else -> LightStatus.UNKNOWN
         }
-    }
-
-    @Suppress("MissingPermission")
-    private fun getLastKnownLocation(): Location? {
-        if (ContextCompat.checkSelfPermission(context, android.Manifest.permission.ACCESS_FINE_LOCATION) !=
-            PackageManager.PERMISSION_GRANTED &&
-            ContextCompat.checkSelfPermission(context, android.Manifest.permission.ACCESS_COARSE_LOCATION) !=
-                PackageManager.PERMISSION_GRANTED
-        ) {
-            return null
-        }
-        val lm = context.getSystemService(Context.LOCATION_SERVICE) as LocationManager
-        return lm.allProviders.mapNotNull { provider ->
-            try {
-                lm.getLastKnownLocation(provider)
-            } catch (_: Exception) {
-                null
-            }
-        }.maxByOrNull { it.time }
     }
 }
