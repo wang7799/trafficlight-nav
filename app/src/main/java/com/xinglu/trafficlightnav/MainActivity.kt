@@ -20,15 +20,6 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
-/**
- * 红绿灯领航车机版 - 主界面。
- *
- * 数据来源：
- * - 有定位时：调用百度 probe_lamp API 获取前方路口真实灯态+倒计时
- * - 无定位/API失败时：回退固定循环模拟（红60s→绿40s→黄5s）
- *
- * 提示音：ToneGenerator 生成咚咚咚（变灯3咚、即将变灯最后3秒每秒1咚）
- */
 class MainActivity : AppCompatActivity(), CountdownManager.Listener, TrafficLightPoller.Listener {
 
     private lateinit var binding: ActivityMainBinding
@@ -50,6 +41,13 @@ class MainActivity : AppCompatActivity(), CountdownManager.Listener, TrafficLigh
     )
     private var cycleIndex = 0
     private var autoCycleEnabled = false
+
+    // 车道方向映射
+    private val roadFlowDirectionMap = mapOf(
+        "11" to "直行", "12" to "左转", "13" to "右转",
+        "21" to "直左混行", "22" to "直右混行", "23" to "左右混行",
+        "24" to "直左右混行", "31" to "掉头", "99" to "其他"
+    )
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -75,7 +73,6 @@ class MainActivity : AppCompatActivity(), CountdownManager.Listener, TrafficLigh
         )
         wakeLock.acquire()
 
-        // ToneGenerator 生成咚咚咚提示音（不依赖音频资源文件）
         try {
             toneGenerator = ToneGenerator(AudioManager.STREAM_SYSTEM, 80)
         } catch (e: Exception) {
@@ -121,20 +118,21 @@ class MainActivity : AppCompatActivity(), CountdownManager.Listener, TrafficLigh
             }
         }
 
+        // 初始显示模拟模式
+        binding.tvDataSource.text = "模拟模式"
+        binding.tvCrossingDistance.text = "--"
+        binding.tvRoadDirection.text = "--"
+
         if (hasLocationPermission()) {
             poller.start()
-            showState(TrafficLightView.LightState.RED, 60)
-            autoCycleEnabled = true
-            binding.switchAuto.isChecked = true
-            advanceToNextCycle()
         } else {
             requestLocationPermission()
-            switchToMockMode()
-            showState(TrafficLightView.LightState.RED, 60)
-            autoCycleEnabled = true
-            binding.switchAuto.isChecked = true
-            advanceToNextCycle()
         }
+
+        // 启动模拟循环作为初始显示
+        switchToMockMode()
+        showState(TrafficLightView.LightState.RED, 60)
+        advanceToNextCycle()
     }
 
     override fun onResume() {
@@ -171,6 +169,7 @@ class MainActivity : AppCompatActivity(), CountdownManager.Listener, TrafficLigh
             isUsingRealData = true
             autoCycleEnabled = false
             binding.switchAuto.isChecked = false
+            binding.tvDataSource.text = "实时数据"
         }
 
         val viewState = when (light.status) {
@@ -195,6 +194,17 @@ class MainActivity : AppCompatActivity(), CountdownManager.Listener, TrafficLigh
         binding.tvStatus.text = statusText
         binding.tvStatus.setTextColor(ContextCompat.getColor(this, statusColor))
         binding.colorBar.setBackgroundColor(ContextCompat.getColor(this, statusColor))
+
+        // 路口距离
+        binding.tvCrossingDistance.text = if (light.distance >= 1000) {
+            String.format("%.1fkm", light.distance / 1000.0)
+        } else {
+            "${light.distance}m"
+        }
+
+        // 车道方向
+        val dirText = roadFlowDirectionMap[light.roadFlowDirection] ?: light.roadFlowDirection ?: "--"
+        binding.tvRoadDirection.text = dirText
 
         if (light.countdownSeconds > 0) {
             countdownManager.setDuration(light.countdownSeconds)
@@ -222,6 +232,9 @@ class MainActivity : AppCompatActivity(), CountdownManager.Listener, TrafficLigh
         isUsingRealData = false
         autoCycleEnabled = true
         binding.switchAuto.isChecked = true
+        binding.tvDataSource.text = "模拟模式"
+        binding.tvCrossingDistance.text = "--"
+        binding.tvRoadDirection.text = "--"
     }
 
     private fun showState(state: TrafficLightView.LightState, seconds: Int) {
@@ -269,10 +282,6 @@ class MainActivity : AppCompatActivity(), CountdownManager.Listener, TrafficLigh
 
     // ===== 提示音 =====
 
-    /**
-     * 播放咚咚咚提示音（ToneGenerator，在后台协程执行，不阻塞主线程）。
-     * @param times 连续播放次数
-     */
     private fun playBeep(times: Int) {
         if (!voiceEnabled || voiceMode == "silent") return
         val intervalMs = if (voiceMode == "gentle") 400L else 250L

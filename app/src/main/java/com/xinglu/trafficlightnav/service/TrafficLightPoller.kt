@@ -17,10 +17,6 @@ import kotlinx.coroutines.withContext
 
 /**
  * 红绿灯轮询服务：定时调用百度 probe_lamp API 获取前方路口真实灯态和倒计时。
- *
- * 每 [intervalMs] 毫秒查询一次，通过回调通知 UI 更新。
- * 查询失败时回调 onFallback，UI 可回退到模拟循环。
- * 网络请求在 IO 线程执行，避免 NetworkOnMainThreadException。
  */
 class TrafficLightPoller(
     private val context: Context,
@@ -31,7 +27,9 @@ class TrafficLightPoller(
         val status: LightStatus,
         val countdownSeconds: Int,
         val distance: Int,
-        val linkId: String?
+        val linkId: String?,
+        val roadFlowDirection: String?,
+        val crossingLocation: String?
     )
 
     interface Listener {
@@ -84,7 +82,6 @@ class TrafficLightPoller(
                 first_crossing = 0
             )
 
-            // 网络请求在 IO 线程执行
             val response = withContext(Dispatchers.IO) {
                 RetrofitClient.getApi().probeLamp(request).execute()
             }
@@ -100,7 +97,14 @@ class TrafficLightPoller(
                         val status = lampStatusToEnum(lamp.lampStatus1)
                         val countdown = lamp.countDown1?.let { if (it == 10000) 0 else it } ?: 0
                         listener?.onRealTimeLight(
-                            RealTimeLight(status, countdown, crossing.distance, lamp.linkid)
+                            RealTimeLight(
+                                status = status,
+                                countdownSeconds = countdown,
+                                distance = crossing.distance,
+                                linkId = lamp.linkid,
+                                roadFlowDirection = lamp.roadFlowDirection,
+                                crossingLocation = crossing.location
+                            )
                         )
                         return
                     }
