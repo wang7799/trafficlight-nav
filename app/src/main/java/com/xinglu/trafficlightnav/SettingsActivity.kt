@@ -5,6 +5,7 @@ import android.os.Bundle
 import android.view.View
 import android.widget.AdapterView
 import android.widget.ArrayAdapter
+import android.widget.EditText
 import android.widget.Switch
 import android.widget.Spinner
 import android.widget.TextView
@@ -77,5 +78,18 @@ class SettingsActivity : AppCompatActivity() {
 
         // ===== 版本 =====
         findViewById<TextView>(R.id.tvVersion).text = getString(R.string.pref_app_version_value)
+
+        // ===== LinkID 配置 =====
+        val etLinkIds = findViewById<EditText>(R.id.etLinkIds)
+        val savedLinks = prefs.getString("pref_link_ids", "")
+        if (!savedLinks.isNullOrEmpty()) {
+            etLinkIds.setText(savedLinks)
+        }
+        etLinkIds.setOnFocusChangeListener { _, hasFocus ->
+            if (!hasFocus) {
+                val input = etLinkIds.text.toString().trim()
+                prefs.edit().putString("pref_link_ids", input).apply()
+            }
+        }
     }
 }

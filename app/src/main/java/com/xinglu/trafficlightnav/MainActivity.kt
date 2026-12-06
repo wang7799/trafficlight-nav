@@ -3,7 +3,6 @@ package com.xinglu.trafficlightnav
 import android.content.Context
 import android.content.Intent
 import android.content.SharedPreferences
-import android.content.pm.PackageManager
 import android.graphics.Color
 import android.media.AudioManager
 import android.media.ToneGenerator
@@ -42,7 +41,6 @@ class MainActivity : AppCompatActivity(), CountdownManager.Listener, TrafficLigh
     private var cycleIndex = 0
     private var autoCycleEnabled = false
 
-    // 车道方向映射
     private val roadFlowDirectionMap = mapOf(
         "11" to "直行", "12" to "左转", "13" to "右转",
         "21" to "直左混行", "22" to "直右混行", "23" to "左右混行",
@@ -87,6 +85,13 @@ class MainActivity : AppCompatActivity(), CountdownManager.Listener, TrafficLigh
         poller = TrafficLightPoller(this, 5000)
         poller.setListener(this)
 
+        // 从设置读取自定义 linkid
+        val prefs = getSharedPreferences("app_settings", Context.MODE_PRIVATE)
+        val savedLinks = prefs.getString("pref_link_ids", "")
+        if (!savedLinks.isNullOrEmpty()) {
+            poller.setLinkIds(savedLinks)
+        }
+
         binding.btnRed.setOnClickListener {
             switchToMockMode()
             showState(TrafficLightView.LightState.RED, 60)
@@ -118,18 +123,13 @@ class MainActivity : AppCompatActivity(), CountdownManager.Listener, TrafficLigh
             }
         }
 
-        // 初始显示模拟模式
-        binding.tvDataSource.text = "模拟模式"
+        // 初始显示
+        binding.tvDataSource.text = "连接中..."
         binding.tvCrossingDistance.text = "--"
         binding.tvRoadDirection.text = "--"
 
-        if (hasLocationPermission()) {
-            poller.start()
-        } else {
-            requestLocationPermission()
-        }
-
-        // 启动模拟循环作为初始显示
+        // 启动真实 API 轮询 + 模拟循环作为初始显示
+        poller.start()
         switchToMockMode()
         showState(TrafficLightView.LightState.RED, 60)
         advanceToNextCycle()
@@ -139,6 +139,12 @@ class MainActivity : AppCompatActivity(), CountdownManager.Listener, TrafficLigh
         super.onResume()
         applyBackgroundSettings()
         loadVoiceSettings()
+        // 从设置返回时更新 linkid
+        val prefs = getSharedPreferences("app_settings", Context.MODE_PRIVATE)
+        val savedLinks = prefs.getString("pref_link_ids", "")
+        if (!savedLinks.isNullOrEmpty()) {
+            poller.setLinkIds(savedLinks)
+        }
     }
 
     override fun onDestroy() {
@@ -148,18 +154,6 @@ class MainActivity : AppCompatActivity(), CountdownManager.Listener, TrafficLigh
         toneGenerator = null
         wakeLock.release()
         super.onDestroy()
-    }
-
-    override fun onRequestPermissionsResult(
-        requestCode: Int,
-        permissions: Array<out String>,
-        grantResults: IntArray
-    ) {
-        super.onRequestPermissionsResult(requestCode, permissions, grantResults)
-        if (requestCode == 1001 && grantResults.isNotEmpty() &&
-            grantResults[0] == PackageManager.PERMISSION_GRANTED) {
-            poller.start()
-        }
     }
 
     // ===== TrafficLightPoller.Listener =====
@@ -195,16 +189,12 @@ class MainActivity : AppCompatActivity(), CountdownManager.Listener, TrafficLigh
         binding.tvStatus.setTextColor(ContextCompat.getColor(this, statusColor))
         binding.colorBar.setBackgroundColor(ContextCompat.getColor(this, statusColor))
 
-        // 路口距离
-        binding.tvCrossingDistance.text = if (light.distance >= 1000) {
-            String.format("%.1fkm", light.distance / 1000.0)
-        } else {
-            "${light.distance}m"
-        }
-
         // 车道方向
         val dirText = roadFlowDirectionMap[light.roadFlowDirection] ?: light.roadFlowDirection ?: "--"
         binding.tvRoadDirection.text = dirText
+
+        // 路口标识
+        binding.tvCrossingDistance.text = light.linkId ?: "--"
 
         if (light.countdownSeconds > 0) {
             countdownManager.setDuration(light.countdownSeconds)
@@ -213,13 +203,6 @@ class MainActivity : AppCompatActivity(), CountdownManager.Listener, TrafficLigh
     }
 
     override fun onFallback() {
-        if (isUsingRealData) {
-            switchToMockMode()
-            advanceToNextCycle()
-        }
-    }
-
-    override fun onLocationUnavailable() {
         if (isUsingRealData) {
             switchToMockMode()
             advanceToNextCycle()
@@ -313,27 +296,5 @@ class MainActivity : AppCompatActivity(), CountdownManager.Listener, TrafficLigh
         val prefs: SharedPreferences = getSharedPreferences("app_settings", Context.MODE_PRIVATE)
         voiceEnabled = prefs.getBoolean("pref_voice_enabled", true)
         voiceMode = prefs.getString("pref_voice_mode", "instant") ?: "instant"
-    }
-
-    // ===== 权限 =====
-
-    private fun hasLocationPermission(): Boolean {
-        return ContextCompat.checkSelfPermission(this, android.Manifest.permission.ACCESS_FINE_LOCATION) ==
-            PackageManager.PERMISSION_GRANTED ||
-            ContextCompat.checkSelfPermission(this, android.Manifest.permission.ACCESS_COARSE_LOCATION) ==
-                PackageManager.PERMISSION_GRANTED
-    }
-
-    private fun requestLocationPermission() {
-        if (!hasLocationPermission()) {
-            androidx.core.app.ActivityCompat.requestPermissions(
-                this,
-                arrayOf(
-                    android.Manifest.permission.ACCESS_FINE_LOCATION,
-                    android.Manifest.permission.ACCESS_COARSE_LOCATION
-                ),
-                1001
-            )
-        }
     }
 }

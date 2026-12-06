@@ -166,6 +166,46 @@
             android:paddingEnd="12dp"
             android:layout_marginBottom="32dp" />
 
+        <!-- ===== 红绿灯路口配置 ===== -->
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="红绿灯路口"
+            android:textColor="@color/accent_teal"
+            android:textSize="@dimen/text_subtitle"
+            android:textStyle="bold"
+            android:layout_marginBottom="16dp" />
+
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="道路 LinkID"
+            android:textColor="@color/text_primary"
+            android:textSize="@dimen/text_button"
+            android:layout_marginBottom="8dp" />
+
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="多个用逗号分隔，最多5个。留空使用默认值。"
+            android:textColor="@color/text_tertiary"
+            android:textSize="@dimen/text_small"
+            android:layout_marginBottom="12dp" />
+
+        <EditText
+            android:id="@+id/etLinkIds"
+            android:layout_width="match_parent"
+            android:layout_height="48dp"
+            android:background="@color/bg_card"
+            android:hint="如: 15295295770,15295212120"
+            android:textColorHint="@color/text_tertiary"
+            android:textColor="@color/text_primary"
+            android:textSize="@dimen/text_small"
+            android:paddingStart="12dp"
+            android:paddingEnd="12dp"
+            android:singleLine="true"
+            android:layout_marginBottom="32dp" />
+
         <!-- ===== 关于 ===== -->
         <TextView
             android:layout_width="wrap_content"
