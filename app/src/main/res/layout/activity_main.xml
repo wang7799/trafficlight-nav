@@ -7,269 +7,298 @@
     android:background="@color/bg_main"
     tools:context=".MainActivity">
 
-    <!-- 顶部栏 -->
+    <!-- ===== 顶部栏 ===== -->
     <LinearLayout
         android:id="@+id/topBar"
-        android:layout_width="match_parent"
+        android:layout_width="0dp"
         android:layout_height="wrap_content"
         android:orientation="horizontal"
         android:gravity="center_vertical"
-        android:paddingStart="36dp"
-        android:paddingEnd="36dp"
-        android:paddingTop="18dp"
-        android:paddingBottom="10dp"
-        app:layout_constraintTop_toTopOf="parent">
+        android:paddingStart="32dp"
+        android:paddingEnd="32dp"
+        android:paddingTop="14dp"
+        android:paddingBottom="8dp"
+        app:layout_constraintTop_toTopOf="parent"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintEnd_toEndOf="parent">
 
         <LinearLayout
-            android:id="@+id/btnSuperDistance"
+            android:id="@+id/btnDiagnose"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:orientation="horizontal"
             android:gravity="center_vertical"
             android:background="?attr/selectableItemBackgroundBorderless"
             android:clickable="true"
-            android:focusable="true">
+            android:focusable="true"
+            android:paddingTop="8dp"
+            android:paddingBottom="8dp"
+            android:paddingEnd="12dp">
 
             <View
-                android:layout_width="8dp"
-                android:layout_height="8dp"
-                android:background="@drawable/dot_accent"
-                android:layout_marginEnd="8dp" />
+                android:layout_width="9dp"
+                android:layout_height="9dp"
+                android:layout_marginEnd="10dp"
+                android:background="@drawable/dot_accent" />
 
             <TextView
-                android:id="@+id/tvSuperDistance"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="@string/super_distance"
+                android:text="@string/title_diagnose"
                 android:textColor="@color/accent_teal"
                 android:textSize="@dimen/text_subtitle"
                 android:textStyle="bold" />
         </LinearLayout>
 
-        <View
+        <Space
             android:layout_width="0dp"
-            android:layout_height="0dp"
+            android:layout_height="1dp"
             android:layout_weight="1" />
+
+        <TextView
+            android:id="@+id/tvLocStatus"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginEnd="20dp"
+            android:text="@string/locating"
+            android:textColor="@color/text_tertiary"
+            android:textSize="@dimen/text_small" />
 
         <Button
             android:id="@+id/btnSettings"
             style="@style/Widget.MaterialComponents.Button.TextButton"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:text="@string/title_settings"
-            android:textColor="@color/text_secondary"
-            android:textSize="@dimen/text_button"
             android:minWidth="0dp"
             android:paddingStart="12dp"
-            android:paddingEnd="12dp" />
+            android:paddingEnd="12dp"
+            android:text="@string/title_settings"
+            android:textColor="@color/text_secondary"
+            android:textSize="@dimen/text_button" />
     </LinearLayout>
 
-    <!-- 主卡片 -->
-    <androidx.cardview.widget.CardView
-        android:id="@+id/card_traffic"
+    <!-- ===== 主区域：三栏 ===== -->
+    <LinearLayout
+        android:id="@+id/mainRow"
         android:layout_width="0dp"
         android:layout_height="0dp"
-        android:layout_marginStart="40dp"
-        android:layout_marginEnd="40dp"
-        android:layout_marginBottom="12dp"
-        app:cardBackgroundColor="@color/bg_card"
-        app:cardCornerRadius="@dimen/card_corner"
-        app:cardElevation="6dp"
+        android:orientation="horizontal"
+        android:paddingStart="24dp"
+        android:paddingEnd="24dp"
+        android:paddingTop="8dp"
+        android:paddingBottom="8dp"
+        app:layout_constraintTop_toBottomOf="@id/topBar"
         app:layout_constraintBottom_toTopOf="@id/bottomBar"
         app:layout_constraintStart_toStartOf="parent"
-        app:layout_constraintTop_toBottomOf="@id/topBar"
         app:layout_constraintEnd_toEndOf="parent">
 
+        <!-- 左：信号灯 -->
         <LinearLayout
-            android:layout_width="match_parent"
+            android:id="@+id/leftPanel"
+            android:layout_width="0dp"
             android:layout_height="match_parent"
-            android:orientation="horizontal"
-            android:padding="36dp">
+            android:layout_weight="24"
+            android:orientation="vertical"
+            android:gravity="center_horizontal">
 
-            <!-- 左侧：红绿灯 -->
-            <LinearLayout
-                android:id="@+id/leftPanel"
-                android:layout_width="0dp"
-                android:layout_height="match_parent"
-                android:layout_weight="0.32"
-                android:orientation="vertical"
-                android:gravity="center">
+            <View
+                android:id="@+id/colorBar"
+                android:layout_width="match_parent"
+                android:layout_height="5dp"
+                android:layout_marginStart="12dp"
+                android:layout_marginEnd="12dp"
+                android:layout_marginBottom="12dp"
+                android:background="@color/light_off" />
 
-                <View
-                    android:id="@+id/colorBar"
-                    android:layout_width="match_parent"
-                    android:layout_height="4dp"
-                    android:background="@color/light_red"
-                    android:layout_marginBottom="20dp" />
+            <com.xinglu.trafficlightnav.TrafficLightView
+                android:id="@+id/trafficLightView"
+                android:layout_width="match_parent"
+                android:layout_height="0dp"
+                android:layout_weight="1" />
 
-                <com.xinglu.trafficlightnav.TrafficLightView
-                    android:id="@+id/trafficLightView"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:layout_weight="1" />
-            </LinearLayout>
-
-            <!-- 右侧：信息区 -->
-            <LinearLayout
-                android:id="@+id/rightPanel"
-                android:layout_width="0dp"
-                android:layout_height="match_parent"
-                android:layout_weight="0.68"
-                android:orientation="vertical"
-                android:gravity="center_vertical"
-                android:paddingStart="32dp">
-
-                <!-- 路口信息行 -->
-                <LinearLayout
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:orientation="horizontal"
-                    android:gravity="center_vertical"
-                    android:layout_marginBottom="6dp">
-
-                    <TextView
-                        android:id="@+id/tvCrossingDistance"
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:text="--"
-                        android:textColor="@color/accent_teal"
-                        android:textSize="@dimen/text_subtitle"
-                        android:textStyle="bold" />
-
-                    <TextView
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:text=" · "
-                        android:textColor="@color/text_tertiary"
-                        android:textSize="@dimen/text_subtitle" />
-
-                    <TextView
-                        android:id="@+id/tvRoadDirection"
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:text="--"
-                        android:textColor="@color/text_secondary"
-                        android:textSize="@dimen/text_small" />
-                </LinearLayout>
-
-                <!-- 数据来源 -->
-                <TextView
-                    android:id="@+id/tvDataSource"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:text="连接中..."
-                    android:textColor="@color/text_tertiary"
-                    android:textSize="@dimen/text_tiny"
-                    android:layout_marginBottom="20dp" />
-
-                <!-- 灯色状态 -->
-                <TextView
-                    android:id="@+id/tvStatus"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:text="@string/status_unknown"
-                    android:textColor="@color/text_secondary"
-                    android:textSize="@dimen/text_status"
-                    android:textStyle="bold"
-                    android:layout_marginBottom="4dp" />
-
-                <!-- 倒计时 -->
-                <LinearLayout
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:orientation="horizontal"
-                    android:gravity="bottom|start">
-
-                    <TextView
-                        android:id="@+id/tvCountdown"
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:text="00"
-                        android:textColor="@color/text_countdown"
-                        android:textSize="@dimen/text_countdown"
-                        android:textStyle="bold"
-                        android:fontFamily="monospace"
-                        android:lineSpacingExtra="0dp" />
-
-                    <TextView
-                        android:id="@+id/tvUnit"
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:text="@string/seconds_unit"
-                        android:textColor="@color/text_tertiary"
-                        android:textSize="@dimen/text_subtitle"
-                        android:layout_marginStart="8dp"
-                        android:layout_marginBottom="24dp" />
-                </LinearLayout>
-
-            </LinearLayout>
-
+            <TextView
+                android:id="@+id/tvStatus"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="10dp"
+                android:text="@string/status_unknown"
+                android:textColor="@color/text_secondary"
+                android:textSize="@dimen/text_status"
+                android:textStyle="bold"
+                tools:text="红灯" />
         </LinearLayout>
 
-    </androidx.cardview.widget.CardView>
+        <!-- 中：路口 + 倒计时 -->
+        <LinearLayout
+            android:id="@+id/centerPanel"
+            android:layout_width="0dp"
+            android:layout_height="match_parent"
+            android:layout_weight="46"
+            android:orientation="vertical"
+            android:gravity="center"
+            android:paddingStart="24dp"
+            android:paddingEnd="24dp">
 
-    <!-- 底部按钮 -->
+            <TextView
+                android:id="@+id/tvCrossingDistance"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:maxLines="1"
+                android:text="--"
+                android:textColor="@color/accent_teal"
+                android:textSize="30sp"
+                android:textStyle="bold"
+                tools:text="前方 320m" />
+
+            <TextView
+                android:id="@+id/tvRoadDirection"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="4dp"
+                android:maxLines="1"
+                android:text="--"
+                android:textColor="@color/text_secondary"
+                android:textSize="@dimen/text_subtitle"
+                tools:text="直行 · 置信 92%" />
+
+            <TextView
+                android:id="@+id/tvCountdown"
+                android:layout_width="match_parent"
+                android:layout_height="0dp"
+                android:layout_weight="1"
+                android:fontFamily="sans-serif-medium"
+                android:gravity="center"
+                android:includeFontPadding="false"
+                android:maxLines="1"
+                android:text="--"
+                android:textColor="@color/text_countdown"
+                android:textStyle="bold"
+                app:autoSizeMaxTextSize="320sp"
+                app:autoSizeMinTextSize="64sp"
+                app:autoSizeStepGranularity="4sp"
+                app:autoSizeTextType="uniform"
+                tools:text="28" />
+
+            <TextView
+                android:id="@+id/tvUnit"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginBottom="8dp"
+                android:text="@string/seconds_unit"
+                android:textColor="@color/text_tertiary"
+                android:textSize="@dimen/text_subtitle" />
+        </LinearLayout>
+
+        <!-- 右：路口各方向 -->
+        <LinearLayout
+            android:id="@+id/rightPanel"
+            android:layout_width="0dp"
+            android:layout_height="match_parent"
+            android:layout_weight="30"
+            android:orientation="vertical"
+            android:paddingStart="8dp">
+
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginBottom="8dp"
+                android:text="@string/label_all_directions"
+                android:textColor="@color/accent_teal"
+                android:textSize="@dimen/text_small"
+                android:textStyle="bold" />
+
+            <LinearLayout
+                android:id="@+id/containerLamps"
+                android:layout_width="match_parent"
+                android:layout_height="0dp"
+                android:layout_weight="1"
+                android:orientation="vertical" />
+
+            <TextView
+                android:id="@+id/tvDataSource"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="8dp"
+                android:maxLines="2"
+                android:text="@string/connecting"
+                android:textColor="@color/text_tertiary"
+                android:textSize="@dimen/text_tiny"
+                tools:text="实时数据 · 置信 92%" />
+        </LinearLayout>
+    </LinearLayout>
+
+    <!-- ===== 底部：行驶意图 ===== -->
     <LinearLayout
         android:id="@+id/bottomBar"
-        android:layout_width="match_parent"
+        android:layout_width="0dp"
         android:layout_height="wrap_content"
         android:orientation="horizontal"
-        android:gravity="center"
-        android:paddingStart="36dp"
-        android:paddingEnd="36dp"
-        android:paddingBottom="28dp"
-        app:layout_constraintBottom_toBottomOf="parent">
+        android:gravity="center_vertical"
+        android:paddingStart="32dp"
+        android:paddingEnd="32dp"
+        android:paddingBottom="18dp"
+        app:layout_constraintBottom_toBottomOf="parent"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintEnd_toEndOf="parent">
 
-        <Button
-            android:id="@+id/btnRed"
-            android:layout_width="0dp"
-            android:layout_height="52dp"
-            android:layout_weight="1"
-            android:text="@string/red_light"
-            android:textColor="@color/light_red"
-            android:textSize="@dimen/text_button"
-            android:textStyle="bold"
-            android:background="@drawable/btn_red_bg"
-            android:layout_marginEnd="8dp"
-            android:stateListAnimator="@null" />
-
-        <Button
-            android:id="@+id/btnYellow"
-            android:layout_width="0dp"
-            android:layout_height="52dp"
-            android:layout_weight="1"
-            android:text="@string/yellow_light"
-            android:textColor="@color/light_yellow"
-            android:textSize="@dimen/text_button"
-            android:textStyle="bold"
-            android:background="@drawable/btn_yellow_bg"
-            android:layout_marginStart="8dp"
-            android:layout_marginEnd="8dp"
-            android:stateListAnimator="@null" />
-
-        <Button
-            android:id="@+id/btnGreen"
-            android:layout_width="0dp"
-            android:layout_height="52dp"
-            android:layout_weight="1"
-            android:text="@string/green_light"
-            android:textColor="@color/light_green"
-            android:textSize="@dimen/text_button"
-            android:textStyle="bold"
-            android:background="@drawable/btn_green_bg"
-            android:layout_marginStart="8dp"
-            android:stateListAnimator="@null" />
-
-        <com.google.android.material.switchmaterial.SwitchMaterial
-            android:id="@+id/switchAuto"
+        <TextView
             android:layout_width="wrap_content"
-            android:layout_height="52dp"
-            android:text="@string/mode_auto"
+            android:layout_height="wrap_content"
+            android:layout_marginEnd="16dp"
+            android:text="@string/label_my_lane"
+            android:textColor="@color/text_tertiary"
+            android:textSize="@dimen/text_small" />
+
+        <androidx.appcompat.widget.AppCompatButton
+            android:id="@+id/btnTurnStraight"
+            android:layout_width="0dp"
+            android:layout_height="56dp"
+            android:layout_weight="1"
+            android:layout_marginEnd="10dp"
+            android:background="@drawable/btn_turn_normal"
+            android:stateListAnimator="@null"
+            android:text="@string/turn_straight"
             android:textColor="@color/text_secondary"
             android:textSize="@dimen/text_button"
-            android:layout_marginStart="16dp"
-            android:thumbTint="@color/accent_teal"
-            android:trackTint="@color/bg_card_elevated" />
+            android:textStyle="bold" />
+
+        <androidx.appcompat.widget.AppCompatButton
+            android:id="@+id/btnTurnLeft"
+            android:layout_width="0dp"
+            android:layout_height="56dp"
+            android:layout_weight="1"
+            android:layout_marginEnd="10dp"
+            android:background="@drawable/btn_turn_normal"
+            android:stateListAnimator="@null"
+            android:text="@string/turn_left"
+            android:textColor="@color/text_secondary"
+            android:textSize="@dimen/text_button"
+            android:textStyle="bold" />
+
+        <androidx.appcompat.widget.AppCompatButton
+            android:id="@+id/btnTurnRight"
+            android:layout_width="0dp"
+            android:layout_height="56dp"
+            android:layout_weight="1"
+            android:background="@drawable/btn_turn_normal"
+            android:stateListAnimator="@null"
+            android:text="@string/turn_right"
+            android:textColor="@color/text_secondary"
+            android:textSize="@dimen/text_button"
+            android:textStyle="bold" />
+
+        <Button
+            android:id="@+id/btnRefresh"
+            style="@style/Widget.MaterialComponents.Button.TextButton"
+            android:layout_width="wrap_content"
+            android:layout_height="56dp"
+            android:layout_marginStart="12dp"
+            android:minWidth="0dp"
+            android:paddingStart="16dp"
+            android:paddingEnd="16dp"
+            android:text="@string/action_refresh"
+            android:textColor="@color/accent_teal"
+            android:textSize="@dimen/text_button" />
     </LinearLayout>
 
 </androidx.constraintlayout.widget.ConstraintLayout>

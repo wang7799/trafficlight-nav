@@ -11,8 +11,8 @@ android {
         applicationId "com.xinglu.trafficlightnav"
         minSdk 21
         targetSdk 34
-        versionCode 10
-        versionName "2.6.0"
+        versionCode 30
+        versionName "3.0.0"
 
         // 百度地图 AK：优先从 Gradle 属性注入（CI 通过 -P 传入），否则用占位符
         buildConfigField "String", "BAIDU_AK", "\"${project.findProperty('baidu.ak') ?: 'PLACEHOLDER_AK'}\""
@@ -64,6 +64,8 @@ dependencies {
     implementation 'org.jetbrains.kotlinx:kotlinx-coroutines-android:1.7.3'
     implementation 'com.squareup.retrofit2:retrofit:2.9.0'
     implementation 'com.squareup.retrofit2:converter-gson:2.9.0'
+    implementation 'com.squareup.okhttp3:logging-interceptor:4.12.0'
+    implementation 'com.google.code.gson:gson:2.10.1'
     testImplementation 'junit:junit:4.13.2'
     testImplementation 'org.jetbrains.kotlinx:kotlinx-coroutines-test:1.7.3'
     testImplementation 'androidx.test.ext:junit:1.1.5'

@@ -1,50 +1,56 @@
 package com.xinglu.trafficlightnav
 
-import android.content.pm.PackageManager
-import android.location.Location
 import android.os.Bundle
 import android.view.View
-import android.widget.Toast
+import android.widget.Button
+import android.widget.TextView
 import androidx.appcompat.app.AppCompatActivity
 import androidx.recyclerview.widget.LinearLayoutManager
+import com.google.gson.GsonBuilder
+import com.google.gson.JsonParser
+import com.xinglu.trafficlightnav.core.DirectionMatcher
+import com.xinglu.trafficlightnav.core.LampTimeline
 import com.xinglu.trafficlightnav.databinding.ActivityTrafficLightsBinding
-import com.xinglu.trafficlightnav.location.LocationProvider
+import com.xinglu.trafficlightnav.model.LightStatus
 import com.xinglu.trafficlightnav.model.TrafficLight
-import com.xinglu.trafficlightnav.repository.RemoteTrafficLightRepository
-import com.xinglu.trafficlightnav.repository.TrafficLightRepository
+import com.xinglu.trafficlightnav.service.LiveTrafficLightEngine
+import java.util.Locale
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancel
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
 
 /**
- * 红绿灯领航车机版 - 超视距探测页。
+ * 路口诊断页。
  *
- * 展示前方2km内的红绿灯路口：名称、距离、灯色、倒计时。
- * 位置来自 LocationProvider（GPS/网络）；数据来自 TrafficLightRepository（默认模拟数据，
- * 接入真实API时替换为 RemoteTrafficLightRepository 即可）。
+ * 车机上排查「为什么没有倒计时」时最需要看到的三件事：
+ * 1. 接口到底返回了什么（原始 JSON）；
+ * 2. 服务端状态码、用的哪个坐标系、请求成功了几次；
+ * 3. 解析出来的每个方向灯态。
  */
 class TrafficLightsActivity : AppCompatActivity() {
 
     private lateinit var binding: ActivityTrafficLightsBinding
     private lateinit var adapter: TrafficLightAdapter
-    private lateinit var locationProvider: LocationProvider
-    private lateinit var repository: TrafficLightRepository
+    private lateinit var engine: LiveTrafficLightEngine
 
-    private var currentLocation: Location? = null
+    private val uiScope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
+    private var renderJob: Job? = null
+    private val prettyGson = GsonBuilder().setPrettyPrinting().create()
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
 
         window.decorView.systemUiVisibility = (
             View.SYSTEM_UI_FLAG_LAYOUT_STABLE or
-            View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION or
-            View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN or
-            View.SYSTEM_UI_FLAG_HIDE_NAVIGATION or
-            View.SYSTEM_UI_FLAG_FULLSCREEN or
-            View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY
-        )
+                View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION or
+                View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN or
+                View.SYSTEM_UI_FLAG_HIDE_NAVIGATION or
+                View.SYSTEM_UI_FLAG_FULLSCREEN or
+                View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY
+            )
 
         binding = ActivityTrafficLightsBinding.inflate(layoutInflater)
         setContentView(binding.root)
@@ -53,90 +59,91 @@ class TrafficLightsActivity : AppCompatActivity() {
         binding.recyclerView.layoutManager = LinearLayoutManager(this)
         binding.recyclerView.adapter = adapter
 
-        locationProvider = LocationProvider(this)
-        repository = RemoteTrafficLightRepository(this)
+        engine = LiveTrafficLightEngine.getInstance(this)
+        findViewById<Button>(R.id.btnClose).setOnClickListener { finish() }
+    }
 
-        if (!locationProvider.hasLocationPermission()) {
-            locationProvider.requestLocationPermission(this)
-            binding.emptyLayout.visibility = View.VISIBLE
-            binding.recyclerView.visibility = View.GONE
-            return
+    override fun onResume() {
+        super.onResume()
+        engine.start()
+        renderJob?.cancel()
+        renderJob = uiScope.launch {
+            engine.state.collect { state -> render(state) }
         }
+    }
 
-        startLocationUpdates()
-        loadNearbyTrafficLights()
+    override fun onPause() {
+        renderJob?.cancel()
+        renderJob = null
+        engine.stop()
+        super.onPause()
     }
 
     override fun onDestroy() {
+        uiScope.cancel()
         super.onDestroy()
-        locationProvider.stop()
     }
 
-    override fun onRequestPermissionsResult(
-        requestCode: Int,
-        permissions: Array<out String>,
-        grantResults: IntArray
-    ) {
-        super.onRequestPermissionsResult(requestCode, permissions, grantResults)
-        if (requestCode == 1001) {
-            val granted = grantResults.isNotEmpty() && grantResults[0] == PackageManager.PERMISSION_GRANTED
-            if (granted) {
-                binding.emptyLayout.visibility = View.GONE
-                binding.recyclerView.visibility = View.VISIBLE
-                startLocationUpdates()
-                loadNearbyTrafficLights()
-            } else {
-                Toast.makeText(this, getString(R.string.empty_traffic_lights), Toast.LENGTH_LONG).show()
-            }
+    private fun render(state: LiveTrafficLightEngine.UiState) {
+        val crossing = state.crossing
+        val lamps = if (crossing == null) {
+            emptyList()
+        } else {
+            DirectionMatcher.sortForDisplay(crossing.lamps, state.turner)
         }
-    }
+        val elapsed = state.dataAgeSec.coerceAtLeast(0)
 
-    private fun startLocationUpdates() {
-        CoroutineScope(Dispatchers.Main).launch {
-            locationProvider.locationFlow().collect { location ->
-                currentLocation = location
-                loadNearbyTrafficLights()
-            }
+        val lights = lamps.map { lamp ->
+            val snapshot = LampTimeline.resolve(lamp.phases, elapsed)
+            TrafficLight(
+                id = lamp.linkId ?: lamp.directionCode ?: lamp.label,
+                name = lamp.label,
+                latitude = crossing?.latitude ?: 0.0,
+                longitude = crossing?.longitude ?: 0.0,
+                status = snapshot?.status ?: LightStatus.UNKNOWN,
+                countdownSeconds = snapshot?.remainingSec ?: -1,
+                distanceMeters = crossing?.distanceMeters ?: 0,
+                directionCode = lamp.directionCode,
+                confidence = lamp.confidence,
+                selected = lamp == state.activeLamp
+            )
         }
-    }
+        adapter.submitList(lights)
 
-    private fun loadNearbyTrafficLights() {
-        CoroutineScope(Dispatchers.Main).launch {
-            try {
-                val lights = withContext(Dispatchers.Default) {
-                    repository.getNearbyTrafficLights(2000).first()
-                }
+        binding.emptyLayout.visibility = if (lights.isEmpty()) View.VISIBLE else View.GONE
+        binding.recyclerView.visibility = if (lights.isEmpty()) View.GONE else View.VISIBLE
 
-                val withDistance = lights.map { light ->
-                    val distance = currentLocation?.let { loc ->
-                        calculateDistanceMeters(
-                            loc.latitude, loc.longitude, light.latitude, light.longitude
-                        ).toInt()
-                    } ?: light.distanceMeters
-                    light.copy(distanceMeters = distance)
-                }.sortedBy { it.distanceMeters }
-
-                adapter.submitList(withDistance)
-
-                binding.emptyLayout.visibility = if (withDistance.isEmpty()) View.VISIBLE else View.GONE
-                binding.recyclerView.visibility = if (withDistance.isEmpty()) View.GONE else View.VISIBLE
-            } catch (e: Exception) {
-                binding.emptyLayout.visibility = View.VISIBLE
-                binding.recyclerView.visibility = View.GONE
-            }
+        binding.tvSubtitle.text = if (crossing == null) {
+            getString(R.string.traffic_lights_subtitle)
+        } else {
+            String.format(
+                Locale.US,
+                "路口 %dm · %d 个方向 · %s",
+                crossing.distanceMeters,
+                crossing.lamps.size,
+                state.activeLamp?.label ?: "--"
+            )
         }
+
+        binding.tvMeta.text = String.format(
+            Locale.US,
+            "状态码 %s · 坐标系 %s · 刷新 %d 次 · 延迟 %ss · %s",
+            state.apiStatus?.toString() ?: "-",
+            state.coordType,
+            state.pollCount,
+            if (state.dataAgeSec < 0) "-" else state.dataAgeSec.toString(),
+            state.message
+        )
+
+        binding.tvRaw.text = prettyJson(engine.rawJson)
     }
 
-    private fun calculateDistanceMeters(lat1: Double, lng1: Double, lat2: Double, lng2: Double): Double {
-        val R = 6371000.0
-        val phi1 = Math.toRadians(lat1)
-        val phi2 = Math.toRadians(lat2)
-        val deltaPhi = Math.toRadians(lat2 - lat1)
-        val deltaLambda = Math.toRadians(lng2 - lng1)
-        val a = Math.sin(deltaPhi / 2) * Math.sin(deltaPhi / 2) +
-            Math.cos(phi1) * Math.cos(phi2) *
-            Math.sin(deltaLambda / 2) * Math.sin(deltaLambda / 2)
-        val c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a))
-        return R * c
+    private fun prettyJson(raw: String): String {
+        if (raw.isBlank()) return "(暂无响应)"
+        return try {
+            prettyGson.toJson(JsonParser.parseString(raw))
+        } catch (e: Exception) {
+            raw
+        }
     }
 }

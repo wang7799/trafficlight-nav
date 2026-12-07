@@ -2,25 +2,46 @@ package com.xinglu.trafficlightnav.api
 
 import retrofit2.Retrofit
 import retrofit2.converter.gson.GsonConverterFactory
+import java.util.concurrent.TimeUnit
+import okhttp3.OkHttpClient
+import okhttp3.logging.HttpLoggingInterceptor
 
 /**
- * Retrofit 客户端单例。
+ * Retrofit 客户端。
  *
- * baseUrl 固定为百度地图 API。
- * AK 通过 BuildConfig.BAIDU_AK 注入（来自 GitHub Secret 或 local.properties）。
+ * 同时构建 https / http 两份实例：百度 webapi 正常走 https，
+ * 个别车机上 https 证书链异常（车机系统证书较旧）时自动回退到 http。
  */
 object RetrofitClient {
 
-    private var api: TrafficLightApi? = null
-
-    fun getApi(): TrafficLightApi {
-        if (api == null) {
-            api = Retrofit.Builder()
-                .baseUrl(TrafficLightApi.BASE_URL)
-                .addConverterFactory(GsonConverterFactory.create())
-                .build()
-                .create(TrafficLightApi::class.java)
+    private val okHttp: OkHttpClient by lazy {
+        val logger = HttpLoggingInterceptor().apply {
+            level = HttpLoggingInterceptor.Level.BASIC
         }
-        return api!!
+        OkHttpClient.Builder()
+            .connectTimeout(6, TimeUnit.SECONDS)
+            .readTimeout(6, TimeUnit.SECONDS)
+            .writeTimeout(6, TimeUnit.SECONDS)
+            .retryOnConnectionFailure(true)
+            .addInterceptor(logger)
+            .build()
     }
+
+    private val httpsApi: TrafficLightApi by lazy {
+        build(TrafficLightApi.HOST_HTTPS)
+    }
+
+    private val httpApi: TrafficLightApi by lazy {
+        build(TrafficLightApi.HOST_HTTP)
+    }
+
+    private fun build(baseUrl: String): TrafficLightApi =
+        Retrofit.Builder()
+            .baseUrl(baseUrl)
+            .client(okHttp)
+            .addConverterFactory(GsonConverterFactory.create())
+            .build()
+            .create(TrafficLightApi::class.java)
+
+    fun api(useHttps: Boolean = true): TrafficLightApi = if (useHttps) httpsApi else httpApi
 }

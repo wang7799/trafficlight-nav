@@ -17,8 +17,9 @@ import kotlinx.coroutines.flow.callbackFlow
 /**
  * 车辆位置提供者。
  *
- * 通过 LocationManager 获取最近一次已知位置，并可持续监听位置变更。
- * 定位权限需由调用方在 Activity/Fragment 中动态申请。
+ * 直接使用系统 LocationManager（不依赖 Google Play 服务，车机通常没有 GMS）。
+ * 以 1Hz 频率同时监听 GPS 与网络定位，保证航向（bearing）和速度（speed）足够新，
+ * 这两个字段是 probe_lamp 判断「朝哪个方向探路」的关键输入。
  */
 class LocationProvider(private val context: Context) {
 
@@ -27,15 +28,13 @@ class LocationProvider(private val context: Context) {
 
     private var locationListener: LocationListener? = null
 
-    /** 是否已授予定位权限。 */
     fun hasLocationPermission(): Boolean {
         return ContextCompat.checkSelfPermission(context, Manifest.permission.ACCESS_FINE_LOCATION) ==
             PackageManager.PERMISSION_GRANTED ||
             ContextCompat.checkSelfPermission(context, Manifest.permission.ACCESS_COARSE_LOCATION) ==
-                PackageManager.PERMISSION_GRANTED
+            PackageManager.PERMISSION_GRANTED
     }
 
-    /** 申请定位权限（需在 Activity 中调用）。 */
     fun requestLocationPermission(activity: Activity) {
         ActivityCompat.requestPermissions(
             activity,
@@ -43,31 +42,36 @@ class LocationProvider(private val context: Context) {
                 Manifest.permission.ACCESS_FINE_LOCATION,
                 Manifest.permission.ACCESS_COARSE_LOCATION
             ),
-            1001
+            REQUEST_CODE
         )
     }
 
-    /** 获取最近一次已知位置。 */
+    /** 取所有 provider 里最新的一次定位。 */
     @Suppress("MissingPermission")
     fun getLastKnownLocation(): Location? {
         if (!hasLocationPermission()) return null
         var best: Location? = null
-        val providers = locationManager.allProviders
+        val providers = try {
+            locationManager.allProviders
+        } catch (e: Exception) {
+            emptyList<String>()
+        }
         for (provider in providers) {
-            val loc = locationManager.getLastKnownLocation(provider)
-            if (loc != null) {
-                if (best == null || loc.time > best.time) {
-                    best = loc
-                }
-            }
+            val loc = try {
+                locationManager.getLastKnownLocation(provider)
+            } catch (e: Exception) {
+                null
+            } ?: continue
+            val current = best
+            if (current == null || loc.time > current.time) best = loc
         }
         return best
     }
 
-    /** 当前位置的 Flow（首次发出最近已知位置，随后监听变更）。 */
+    /** 位置流：先吐出最近已知位置，随后持续推送变更。 */
+    @Suppress("MissingPermission")
     fun locationFlow(): Flow<Location> = callbackFlow {
-        val last = getLastKnownLocation()
-        if (last != null) trySend(last)
+        getLastKnownLocation()?.let { trySend(it) }
 
         val listener = object : LocationListener {
             override fun onLocationChanged(location: Location) {
@@ -78,37 +82,47 @@ class LocationProvider(private val context: Context) {
             override fun onProviderEnabled(provider: String) {}
             override fun onProviderDisabled(provider: String) {}
         }
-
         locationListener = listener
 
         if (hasLocationPermission()) {
-            try {
-                locationManager.requestLocationUpdates(
-                    LocationManager.GPS_PROVIDER,
-                    5000,
-                    10f,
-                    listener
-                )
-                locationManager.requestLocationUpdates(
-                    LocationManager.NETWORK_PROVIDER,
-                    5000,
-                    10f,
-                    listener
-                )
-            } catch (e: SecurityException) {
-                // 权限不足，忽略
+            val available = try {
+                locationManager.allProviders
+            } catch (e: Exception) {
+                emptyList<String>()
+            }
+            for (provider in listOf(LocationManager.GPS_PROVIDER, LocationManager.NETWORK_PROVIDER)) {
+                try {
+                    if (available.contains(provider)) {
+                        locationManager.requestLocationUpdates(provider, 1000L, 0f, listener)
+                    }
+                } catch (e: Exception) {
+                    // 该 provider 不存在或被系统禁用，忽略
+                }
             }
         }
 
         awaitClose {
-            locationManager.removeUpdates(listener)
+            try {
+                locationManager.removeUpdates(listener)
+            } catch (e: Exception) {
+                // ignore
+            }
             locationListener = null
         }
     }
 
-    /** 停止监听。 */
     fun stop() {
-        locationListener?.let { locationManager.removeUpdates(it) }
+        locationListener?.let {
+            try {
+                locationManager.removeUpdates(it)
+            } catch (e: Exception) {
+                // ignore
+            }
+        }
         locationListener = null
+    }
+
+    companion object {
+        const val REQUEST_CODE = 1001
     }
 }

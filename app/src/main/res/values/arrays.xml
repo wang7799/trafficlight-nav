@@ -16,14 +16,14 @@
         <item>炭黑</item>
     </string-array>
 
-    <!-- 播放报模式的值 -->
+    <!-- 播报模式的值 -->
     <string-array name="voice_mode_values">
         <item>instant</item>
         <item>gentle</item>
         <item>silent</item>
     </string-array>
 
-    <!-- 播放报模式的显示标签 -->
+    <!-- 播报模式的显示标签 -->
     <string-array name="voice_mode_entries">
         <item>即时播报</item>
         <item>轻柔播报</item>
@@ -45,5 +45,33 @@
         <item>50%</item>
         <item>75%</item>
         <item>100% 不透明</item>
+    </string-array>
+
+    <!-- 坐标系 -->
+    <string-array name="coord_type_values">
+        <item>gcj02</item>
+        <item>wgs84</item>
+        <item>bd09ll</item>
+    </string-array>
+
+    <string-array name="coord_type_entries">
+        <item>@string/pref_coord_gcj02</item>
+        <item>@string/pref_coord_wgs84</item>
+        <item>@string/pref_coord_bd09ll</item>
+    </string-array>
+
+    <!-- 刷新间隔（秒） -->
+    <string-array name="poll_interval_values">
+        <item>2</item>
+        <item>3</item>
+        <item>5</item>
+        <item>10</item>
+    </string-array>
+
+    <string-array name="poll_interval_entries">
+        <item>2 秒</item>
+        <item>3 秒（推荐）</item>
+        <item>5 秒</item>
+        <item>10 秒</item>
     </string-array>
 </resources>

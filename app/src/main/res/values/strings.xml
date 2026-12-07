@@ -6,12 +6,30 @@
     <string name="red_light">红灯</string>
     <string name="yellow_light">黄灯</string>
     <string name="green_light">绿灯</string>
+    <string name="flash_yellow_light">黄闪</string>
+    <string name="light_off">灭灯</string>
 
     <!-- 倒计时与单位 -->
     <string name="countdown_label">当前灯色</string>
     <string name="seconds_unit">秒</string>
     <string name="status_unknown">未知</string>
+    <string name="unknown_countdown">--</string>
     <string name="super_distance">超视距 2km</string>
+    <string name="connecting">连接中…</string>
+    <string name="locating">定位中…</string>
+
+    <!-- 主界面 -->
+    <string name="label_all_directions">路口各方向</string>
+    <string name="label_my_lane">我的车道</string>
+    <string name="turn_straight">直行</string>
+    <string name="turn_left">左转</string>
+    <string name="turn_right">右转</string>
+    <string name="action_refresh">刷新</string>
+    <string name="distance_fmt">前方 %1$dm</string>
+    <string name="distance_km_fmt">前方 %1$.1fkm</string>
+    <string name="direction_confidence_fmt">%1$s · 置信 %2$d%%</string>
+    <string name="no_countdown_hint">倒计时未知</string>
+    <string name="countdown_value_fmt">%1$d秒</string>
 
     <!-- 模式 -->
     <string name="mode_auto">自动</string>
@@ -19,11 +37,29 @@
 
     <!-- 设置页 -->
     <string name="title_settings">设置</string>
+    <string name="title_diagnose">路口诊断</string>
+    <string name="pref_category_data">数据源</string>
+    <string name="pref_ak">百度地图 AK</string>
+    <string name="pref_ak_summary">需使用「服务端」类型 AK，并已开通红绿灯倒计时高级服务</string>
+    <string name="pref_ak_hint">粘贴服务端 AK</string>
+    <string name="pref_coord_type">坐标系</string>
+    <string name="pref_coord_type_summary">上报给百度的坐标类型，选错会偏 300~500 米。不确定就点下面的校准</string>
+    <string name="pref_poll_interval">刷新间隔</string>
+    <string name="pref_poll_interval_summary">间隔越短越实时，请求次数也越多</string>
+    <string name="action_calibrate">自动校准坐标系</string>
+    <string name="calibrate_running">校准中…</string>
+    <string name="calibrate_ok_fmt">已选择 %1$s（绑路误差 %2$.0fm）</string>
+    <string name="calibrate_failed">校准失败，请检查 AK 与定位</string>
+    <string name="pref_coord_gcj02">GCJ02（国内车机常用）</string>
+    <string name="pref_coord_wgs84">WGS84（GPS 原始坐标）</string>
+    <string name="pref_coord_bd09ll">BD09LL（百度坐标）</string>
+
     <string name="pref_category_display">显示</string>
     <string name="pref_bg_color">背景颜色</string>
     <string name="pref_bg_color_summary">快捷修改背景色，适配车机桌面</string>
     <string name="pref_bg_opacity">背景透明度</string>
     <string name="pref_bg_opacity_summary">0% = 全透明，100% = 不透明</string>
+
     <string name="pref_category_voice">提示音</string>
     <string name="pref_voice_enabled">开启提示音</string>
     <string name="pref_voice_enabled_summary">变灯及即将变灯时咚咚咚提醒</string>
@@ -32,14 +68,18 @@
     <string name="voice_mode_instant">急促（快咚咚咚）</string>
     <string name="voice_mode_gentle">舒缓（慢咚咚咚）</string>
     <string name="voice_mode_silent">静音</string>
+    <string name="pref_tts">语音播报</string>
+    <string name="pref_tts_summary">变灯时用中文读出「准备起步 / 可以通行」</string>
+
     <string name="pref_category_about">关于</string>
     <string name="pref_app_version">版本</string>
-    <string name="pref_app_version_value">2.6.0</string>
+    <string name="pref_app_version_value">3.0.0</string>
     <string name="action_ok">确定</string>
     <string name="action_cancel">取消</string>
 
-    <!-- 超视距探测页 -->
-    <string name="traffic_lights_subtitle">前方2km内红绿灯</string>
-    <string name="range_label">半径 2000m</string>
+    <!-- 超视距 / 诊断页 -->
+    <string name="traffic_lights_subtitle">路口各方向灯态</string>
+    <string name="range_label">探测距离 2000m</string>
     <string name="empty_traffic_lights">附近暂无红绿灯数据</string>
+    <string name="diagnose_raw_title">原始响应</string>
 </resources>

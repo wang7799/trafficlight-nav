@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<network-security-config>
+    <!-- 百度 webapi 正常走 https；车机系统证书较旧时允许回退到 http -->
+    <domain-config cleartextTrafficPermitted="true">
+        <domain includeSubdomains="true">api.map.baidu.com</domain>
+    </domain-config>
+</network-security-config>

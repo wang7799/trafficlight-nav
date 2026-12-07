@@ -1,25 +1,33 @@
 package com.xinglu.trafficlightnav.api
 
 import retrofit2.Call
+import retrofit2.http.FieldMap
+import retrofit2.http.FormUrlEncoded
 import retrofit2.http.GET
+import retrofit2.http.POST
 import retrofit2.http.Query
 
 /**
- * 百度地图红绿灯服务 API。
+ * 百度地图红绿灯倒计时服务（lamp api）。
  *
- * 使用 dynamic_lamp_search（按 linkid 查询红绿灯动态）。
- * AK 通过 BuildConfig.BAIDU_AK 注入（来自 GitHub Secret）。
+ * 核心接口是 probe_lamp（前向路口灯态查询）：
+ * 上报车辆实时坐标 / 航向 / 速度，服务端沿行驶方向向前探测最多 2km，
+ * 返回第一个有灯的路口以及该路口各行驶流向的灯态与倒计时。
+ *
+ * 注意：
+ * 1. 该接口要求「服务端类型」的 AK，且红绿灯倒计时属于高级服务，需要在
+ *    百度地图开放平台提工单开通，否则会返回 status=4 或权限错误。
+ * 2. 接口是 POST + form 表单，参数缺省时不要传空字符串，否则会报 status=3。
  */
 interface TrafficLightApi {
 
-    /** 红绿灯动态查询（按 linkid）。 */
-    @GET("api_lamp_service/v1/dynamic_lamp_search")
-    fun dynamicLampSearch(
-        @Query("links") links: String,
-        @Query("ak") ak: String
-    ): Call<DynamicLampResponse>
+    @FormUrlEncoded
+    @POST("api_lamp_service/v1/probe_lamp")
+    fun probeLamp(
+        @FieldMap params: Map<String, String>
+    ): Call<ProbeLampResponse>
 
-    /** 逆地理编码（获取位置附近的道路信息）。 */
+    /** 逆地理编码：诊断页用来显示当前所在道路。 */
     @GET("reverse_geocoding/v3/")
     fun reverseGeocode(
         @Query("ak") ak: String,
@@ -29,30 +37,7 @@ interface TrafficLightApi {
     ): Call<ReverseGeocodeResponse>
 
     companion object {
-        const val BASE_URL = "http://api.map.baidu.com/"
+        const val HOST_HTTPS = "https://api.map.baidu.com/"
+        const val HOST_HTTP = "http://api.map.baidu.com/"
     }
 }
-
-/** 逆地理编码响应。 */
-data class ReverseGeocodeResponse(
-    val status: Int,
-    val message: String?,
-    val result: ReverseGeocodeResult?
-)
-
-data class ReverseGeocodeResult(
-    val formatted_address: String?,
-    val addressComponent: AddressComponent?,
-    val roads: List<RoadInfo>?
-)
-
-data class AddressComponent(
-    val province: String?,
-    val city: String?,
-    val district: String?,
-    val street: String?
-)
-
-data class RoadInfo(
-    val name: String?
-)
